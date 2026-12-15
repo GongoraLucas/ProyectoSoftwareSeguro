@@ -1,0 +1,153 @@
+# SecureShop - Órdenes, Usuarios, Productos y sus bases de datos.
+#   cp .env.example .env && docker compose up -d --build --wait && ./scripts/seed.sh
+# Solo se publica el API Gateway. Cada base vive en una red propia a la que solo llega su servicio.
+
+x-node-service: &node-service
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+
+x-db: &db
+  image: postgres:16-alpine
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  # ---------- Bases de datos (sin puertos publicados) ----------
+  users-db:
+    <<: *db
+    environment:
+      POSTGRES_DB: users_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${USERS_DB_ADMIN_PASSWORD:?Falta .env (ejecute cp .env.example .env)}
+      APP_DB_PASSWORD: ${USERS_DB_APP_PASSWORD:?Falta .env}
+    volumes:
+      - users-data:/var/lib/postgresql/data
+      - ./db/users/init:/docker-entrypoint-initdb.d:ro
+      - ./db/users/seed:/seed:ro
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres -d users_db"], interval: 3s, timeout: 3s, retries: 30 }
+    networks: [users-net]
+
+  products-db:
+    <<: *db
+    environment:
+      POSTGRES_DB: products_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${PRODUCTS_DB_ADMIN_PASSWORD:?Falta .env}
+      APP_DB_PASSWORD: ${PRODUCTS_DB_APP_PASSWORD:?Falta .env}
+    volumes:
+      - products-data:/var/lib/postgresql/data
+      - ./db/products/init:/docker-entrypoint-initdb.d:ro
+      - ./db/products/seed:/seed:ro
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres -d products_db"], interval: 3s, timeout: 3s, retries: 30 }
+    networks: [products-net]
+
+  orders-db:
+    <<: *db
+    environment:
+      POSTGRES_DB: orders_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${ORDERS_DB_ADMIN_PASSWORD:?Falta .env}
+      APP_DB_PASSWORD: ${ORDERS_DB_APP_PASSWORD:?Falta .env}
+    volumes:
+      - orders-data:/var/lib/postgresql/data
+      - ./db/orders/init:/docker-entrypoint-initdb.d:ro
+      - ./db/orders/seed:/seed:ro
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres -d orders_db"], interval: 3s, timeout: 3s, retries: 30 }
+    networks: [orders-net]
+
+  # ---------- Microservicios ----------
+  users:
+    <<: *node-service
+    build: { context: ., target: runtime, args: { APP: users } }
+    environment:
+      SERVICE_NAME: users
+      PORT: "3001"
+      DB_HOST: users-db
+      DB_NAME: users_db
+      DB_USER: users_app
+      DB_PASSWORD: ${USERS_DB_APP_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Falta .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      INTERNAL_TOKEN: ${USERS_INTERNAL_TOKEN:?Falta .env}
+    healthcheck: { test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health || exit 1"], interval: 3s, timeout: 3s, retries: 40 }
+    depends_on: { users-db: { condition: service_healthy } }
+    networks: [backend, users-net]
+
+  products:
+    <<: *node-service
+    build: { context: ., target: runtime, args: { APP: products } }
+    environment:
+      SERVICE_NAME: products
+      PORT: "3002"
+      DB_HOST: products-db
+      DB_NAME: products_db
+      DB_USER: products_app
+      DB_PASSWORD: ${PRODUCTS_DB_APP_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_TOKEN: ${PRODUCTS_INTERNAL_TOKEN:?Falta .env}
+    healthcheck: { test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3002/health || exit 1"], interval: 3s, timeout: 3s, retries: 40 }
+    depends_on: { products-db: { condition: service_healthy } }
+    networks: [backend, products-net]
+
+  orders:
+    <<: *node-service
+    build: { context: ., target: runtime, args: { APP: orders } }
+    environment:
+      SERVICE_NAME: orders
+      PORT: "3003"
+      DB_HOST: orders-db
+      DB_NAME: orders_db
+      DB_USER: orders_app
+      DB_PASSWORD: ${ORDERS_DB_APP_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      USERS_URL: http://users:3001
+      PRODUCTS_URL: http://products:3002
+      USERS_INTERNAL_TOKEN: ${USERS_INTERNAL_TOKEN}
+      PRODUCTS_INTERNAL_TOKEN: ${PRODUCTS_INTERNAL_TOKEN}
+    healthcheck: { test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3003/health || exit 1"], interval: 3s, timeout: 3s, retries: 40 }
+    depends_on:
+      orders-db: { condition: service_healthy }
+      users: { condition: service_healthy }
+      products: { condition: service_healthy }
+    networks: [backend, orders-net]
+
+  # ---------- API Gateway: único punto de entrada ----------
+  gateway:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes: ["./gateway/nginx.conf:/etc/nginx/nginx.conf:ro"]
+    ports: ["${GATEWAY_PORT:-8080}:8080"]
+    healthcheck: { test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/products?limit=1 >/dev/null || exit 1"], interval: 3s, timeout: 3s, retries: 40 }
+    depends_on:
+      users: { condition: service_healthy }
+      products: { condition: service_healthy }
+      orders: { condition: service_healthy }
+    networks: [edge, backend]
+
+  # ---------- Pruebas e2e (perfil opcional) ----------
+  #   docker compose --profile test run --rm tests
+  tests:
+    profiles: ["test"]
+    build: { context: ., target: test }
+    environment:
+      GATEWAY_URL: http://gateway:8080
+      USERS_DIRECT_URL: http://users:3001
+      ORDERS_DB_HOST: orders-db
+      ORDERS_DB_APP_PASSWORD: ${ORDERS_DB_APP_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on: { gateway: { condition: service_healthy } }
+    networks: [backend, orders-net]
+
+networks:
+  edge: {}
+  backend: { internal: true }
+  users-net: { internal: true }
+  products-net: { internal: true }
+  orders-net: { internal: true }
+
+volumes:
+  users-data: {}
+  products-data: {}
+  orders-data: {}
