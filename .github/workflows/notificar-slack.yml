@@ -52,7 +52,14 @@ jobs:
         run: |
           NOTIFY_TARGET="$(gh api "repos/${NOTIFY_REPO}/pulls/${NOTIFY_PR}" --jq .base.ref 2>/dev/null || echo '')"
           export NOTIFY_TARGET
-          result="${REPORT_DIR}/devsecops-resultado.json"
+          # upload-artifact conserva las carpetas reportes/ y reportes-final/ dentro del artefacto.
+          # Se prioriza el control final (PR a main) y luego el análisis diferencial.
+          result=""
+          for f in "${REPORT_DIR}/reportes-final/devsecops-resultado.json" \
+                   "${REPORT_DIR}/reportes/devsecops-resultado.json" \
+                   "${REPORT_DIR}/devsecops-resultado.json"; do
+            if [ -f "$f" ]; then result="$f"; break; fi
+          done
           # Si el análisis no produjo reporte o resultó aprobado (falló otro control), no es una alerta de vulnerabilidades.
           if [ -f "$result" ] && [ "$(jq -r .resultado "$result")" != "APROBADO" ]; then
             python3 .devsecops/notify_slack.py --result "$result"
