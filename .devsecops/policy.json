@@ -1,0 +1,35 @@
+{
+  "allowed_flows": [
+    { "source": "feature/*", "target": "dev" },
+    { "source": "dev", "target": "test" },
+    { "source": "test", "target": "main" }
+  ],
+  "blocking": {
+    "min_severity": "ALTA",
+    "min_confidence": 0.8,
+    "exclude_status": ["PENDIENTE_REVISION"],
+    "require_risky_signal": true,
+    "risky_signals": [
+      "sql_concat", "nosql_operator_injection", "command_exec", "ldap_xpath_query",
+      "html_output_unescaped", "path_from_input", "csrf_or_cors_disabled", "raw_request_input",
+      "mass_assignment", "weak_hash", "weak_cipher", "insecure_random", "tls_verification_disabled",
+      "bare_except_pass", "stacktrace_exposed", "logging_sensitive", "debug_enabled", "cors_wildcard",
+      "actuator_exposed", "container_privileged", "db_port_exposed", "http_plain_endpoint",
+      "hardcoded_secret", "default_credentials", "jwt_unverified", "url_from_user_input",
+      "unsafe_deserialization", "xxe_parser", "sensitive_data_in_response", "listing_without_limit"
+    ]
+  },
+  "scan": {
+    "standards": "owasp2025,api2023",
+    "exclude_paths": [".github/", ".devsecops/", "tools/", "docs/", "postman/", "db/", "README.md", "DESPLIEGUE.md"]
+  },
+  "services": {
+    "apps/users/": "users",
+    "apps/products/": "products",
+    "apps/orders/": "orders",
+    "gateway/": "gateway",
+    "libs/common/": "common (compartido: users, products, orders)"
+  },
+  "protected_paths": [".github/", ".devsecops/", "tools/jlscan/"],
+  "pipeline_maintainers": ["GongoraLucas"]
+}
