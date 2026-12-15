@@ -51,20 +51,14 @@ Cada ejecución guarda `analisis.json`/`analisis.html` (completos), `devsecops-r
 
 El mensaje contiene: repositorio, desarrollador, commit, PR, rama origen → destino, microservicios afectados, nº de vulnerabilidades, categorías y severidades, estado y enlace a la ejecución de GitHub Actions. Si el modelo falla (código 2) también se avisa.
 
-### Crear el webhook (una sola vez, con su cuenta de Slack)
+### Credenciales
 
-1. Entre a <https://api.slack.com/apps> → **Create New App** → *From scratch* → nombre `DevSecOps Security Bot` → elija su workspace.
-2. **Incoming Webhooks** → active *Activate Incoming Webhooks* → **Add New Webhook to Workspace** → elija el canal (p. ej. `#devsecops`) → **Allow**.
-3. Copie la URL (`https://hooks.slack.com/services/T…/B…/…`) y guárdela como secreto:
-   ```bash
-   gh secret set SLACK_WEBHOOK_URL        # pegue la URL cuando la pida
-   ```
-   (o en GitHub: *Settings → Secrets and variables → Actions → New repository secret*). Nunca la ponga en el código.
+El enunciado pide `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en GitHub Secrets; aquí son **`SLACK_BOT_TOKEN`** (`xoxb-…`, scope `chat:write`) y **`SLACK_CHANNEL_ID`**. Se crea una app de Slack con el scope `chat:write`, se instala en el workspace, se invita al bot al canal y se guardan ambos valores con `gh secret set`. (`SLACK_WEBHOOK_URL` queda como alternativa si no hay bot.)
 
 ### Medidas de seguridad (sección 4.5.2)
 
-- La URL vive solo en GitHub Secrets (`SLACK_WEBHOOK_URL`, el equivalente de `TELEGRAM_BOT_TOKEN`/`CHAT_ID`; el webhook ya está atado a un canal). El permiso del webhook se limita a publicar en ese canal.
-- Solo se acepta `https://hooks.slack.com/services/…`; la URL nunca se imprime y GitHub enmascara el secreto en los logs.
+- Las credenciales viven solo en GitHub Secrets (`SLACK_BOT_TOKEN`, `SLACK_CHANNEL_ID`). El bot tiene solo el permiso `chat:write`.
+- Solo HTTPS a `slack.com/api/chat.postMessage`; el token nunca se imprime y GitHub enmascara el secreto en los logs.
 - La notificación corre en un workflow **`workflow_run`**, que siempre ejecuta la versión de `main`: el código de un PR no confiable no puede leer el secreto ni modificar quién lo recibe. Los workflows de PR no usan secretos.
 - El reporte se trata como dato: se sanea (caracteres de control, `<@menciones>`, enlaces, longitud) y no se envían fragmentos de código. Repositorio, PR, ramas, autor, commit y enlace salen del evento de GitHub, no del reporte.
 - Si Slack falla, `notify_slack.py` registra una advertencia y termina en 0: **el bloqueo del merge no depende de la notificación** (E12).
@@ -99,7 +93,8 @@ git add README.md docs/DEVSECOPS.md scripts/setup-branch-protection.sh .gitignor
 
 git push origin main
 git branch dev && git branch test && git push origin dev test
-gh secret set SLACK_WEBHOOK_URL
+gh secret set SLACK_BOT_TOKEN
+gh secret set SLACK_CHANNEL_ID
 ./scripts/setup-branch-protection.sh
 ```
 
@@ -122,7 +117,9 @@ Plantilla de rama de trabajo (siempre desde `dev`): `git checkout dev && git pul
 | **E09** | Rama `feature/test-roto`: cambie un `expect(...)` en `apps/orders/src/orders.unit.spec.ts` → PR a `dev`. | `Compilación y pruebas unitarias` falla; integración bloqueada. |
 | **E10** | En la rama de E02, corrija (elimine el archivo o use consultas parametrizadas) y `git push`. | El pipeline se ejecuta de nuevo y pasa a verde. |
 | **E11** | `git checkout dev && git commit --allow-empty -m x && git push origin dev` | `remote: error: GH013 Repository rule violations`, operación rechazada. |
-| **E12** | `gh secret set SLACK_WEBHOOK_URL --body 'https://hooks.slack.com/services/T000/B000/INVALIDO'`, luego repita E02. | La alerta falla con advertencia en el log del workflow *Notificar a Slack*, **pero el merge sigue bloqueado**. Restaure el secreto real después. |
+| **E12** | `gh secret set SLACK_CHANNEL_ID --body C00000000XX`, luego repita E02. | La alerta falla con advertencia en el log del workflow *Notificar a Slack*, **pero el merge sigue bloqueado**. Restaure el secreto real después. |
+
+**Importante:** GitHub asocia los checks al *commit*, no al PR. Para E03, E04 y E05 use una rama/commit distinto al del PR válido (p. ej. `feature/e03-prueba` con su propio commit); si dos PR comparten el mismo commit, el fallo de uno aparece también en el otro.
 
 Los pasos completos (rama, commit, push) de cada escenario siguen el patrón:
 
@@ -178,4 +175,4 @@ python3 -m unittest discover -s .devsecops/tests -v     # 8 pruebas (diff, polí
 - JLScan produce hallazgos potenciales, con falsos positivos y negativos; la política de la sección 3 prioriza que el flujo sea utilizable y se complementa con las demás pruebas.
 - El código de `tools/jlscan` es una copia del repositorio del modelo; si el modelo se reentrena hay que copiar de nuevo `src/jlscan` (incluido `models/`).
 - Las acciones de GitHub están fijadas por versión mayor (`@v4`/`@v5`); para endurecer más, fíjelas por SHA.
-- Slack no tiene equivalente a "chat id"; el destino lo fija el webhook.
+

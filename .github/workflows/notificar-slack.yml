@@ -2,7 +2,7 @@ name: Notificar a Slack
 
 # Notificación de seguridad (equivalente al bot de Telegram del enunciado, ahora con Slack).
 # Se ejecuta con workflow_run: corre SIEMPRE la versión de este archivo que está en la rama por defecto
-# (main), nunca la de un PR, así el código no confiable de un Pull Request no puede leer SLACK_WEBHOOK_URL.
+# (main), nunca la de un PR, así el código no confiable de un Pull Request no puede leer SLACK_BOT_TOKEN ni SLACK_CHANNEL_ID.
 # El reporte se trata como dato (se sanea en notify_slack.py). Un fallo de Slack no cambia el bloqueo del merge.
 on:
   workflow_run:
@@ -38,6 +38,8 @@ jobs:
       - name: Enviar la notificación
         if: ${{ steps.reporte.outcome == 'success' }}
         env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           GH_TOKEN: ${{ github.token }}
           NOTIFY_REPO: ${{ github.repository }}
