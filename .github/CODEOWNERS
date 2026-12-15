@@ -1,0 +1,5 @@
+# Los archivos del pipeline y del modelo de minería de datos requieren revisión de sus responsables.
+# Se hace cumplir con el ruleset (require_code_owner_review) que crea scripts/setup-branch-protection.sh.
+/.github/        @GongoraLucas
+/.devsecops/     @GongoraLucas
+/tools/jlscan/   @GongoraLucas

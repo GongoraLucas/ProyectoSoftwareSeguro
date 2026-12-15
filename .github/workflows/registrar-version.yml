@@ -1,0 +1,25 @@
+name: Registrar versión estable
+
+# Etapa 6: tras integrar test -> main se registra la versión estable (tag + release).
+# main solo recibe cambios por Pull Request desde test, ya validados por el pipeline.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    name: Registrar versión estable
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Crear release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v1.0.${{ github.run_number }}
+          SHA: ${{ github.sha }}
+        run: gh release create "$TAG" --target "$SHA" --title "SecureShop $TAG" --generate-notes

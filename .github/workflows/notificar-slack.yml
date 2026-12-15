@@ -1,0 +1,59 @@
+name: Notificar a Slack
+
+# Notificación de seguridad (equivalente al bot de Telegram del enunciado, ahora con Slack).
+# Se ejecuta con workflow_run: corre SIEMPRE la versión de este archivo que está en la rama por defecto
+# (main), nunca la de un PR, así el código no confiable de un Pull Request no puede leer SLACK_WEBHOOK_URL.
+# El reporte se trata como dato (se sanea en notify_slack.py). Un fallo de Slack no cambia el bloqueo del merge.
+on:
+  workflow_run:
+    workflows: ["DevSecOps Pipeline"]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+jobs:
+  slack:
+    name: Alerta de seguridad en Slack
+    if: ${{ github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scripts de confianza (rama por defecto)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Descargar el reporte de seguridad del PR
+        id: reporte
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: reportes-seguridad-pr*
+          merge-multiple: true
+          path: ${{ runner.temp }}/reporte
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Enviar la notificación
+        if: ${{ steps.reporte.outcome == 'success' }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
+          NOTIFY_REPO: ${{ github.repository }}
+          NOTIFY_ACTOR: ${{ github.event.workflow_run.actor.login }}
+          NOTIFY_PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+          NOTIFY_SHA: ${{ github.event.workflow_run.head_sha }}
+          NOTIFY_SOURCE: ${{ github.event.workflow_run.head_branch }}
+          NOTIFY_RUN_URL: ${{ github.event.workflow_run.html_url }}
+          REPORT_DIR: ${{ runner.temp }}/reporte
+        run: |
+          NOTIFY_TARGET="$(gh api "repos/${NOTIFY_REPO}/pulls/${NOTIFY_PR}" --jq .base.ref 2>/dev/null || echo '')"
+          export NOTIFY_TARGET
+          result="${REPORT_DIR}/devsecops-resultado.json"
+          # Si el análisis no produjo reporte o resultó aprobado (falló otro control), no es una alerta de vulnerabilidades.
+          if [ -f "$result" ] && [ "$(jq -r .resultado "$result")" != "APROBADO" ]; then
+            python3 .devsecops/notify_slack.py --result "$result"
+          else
+            echo "Sin hallazgos bloqueantes ni error del modelo: no se envía alerta de seguridad."
+          fi
