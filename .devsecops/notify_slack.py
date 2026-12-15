@@ -2,8 +2,12 @@
 """Notifica a Slack (Incoming Webhook) el resultado del control de seguridad de un Pull Request.
 
 Diseño (sección 4.5 del enunciado, adaptada de Telegram a Slack):
-  * Credencial: variable de entorno SLACK_WEBHOOK_URL (GitHub Secret). Nunca se imprime ni se guarda.
-  * Solo HTTPS y solo el dominio hooks.slack.com.
+  * Credenciales (equivalentes a TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID del enunciado), como GitHub Secrets:
+      SLACK_BOT_TOKEN   token del bot (xoxb-...), permiso mínimo chat:write
+      SLACK_CHANNEL_ID  identificador del canal (C...)
+    Alternativa sin bot: SLACK_WEBHOOK_URL (Incoming Webhook). Si hay token y canal se usa la API del bot.
+    Nunca se imprimen ni se guardan.
+  * Solo HTTPS: https://slack.com/api/chat.postMessage o https://hooks.slack.com/services/...
   * El contenido se arma a partir de devsecops-resultado.json: sin fragmentos de código fuente.
     Ese JSON puede venir de un PR no confiable, así que cada campo se sanea (control, longitud,
     caracteres especiales de mrkdwn) y los datos de contexto del PR (repositorio, PR, ramas,
@@ -100,6 +104,22 @@ def context(result: dict) -> dict:
     }
 
 
+def valid_bot(token: str, channel: str) -> bool:
+    return token.startswith("xoxb-") and re.fullmatch(r"[CG][A-Z0-9]{8,}", channel) is not None
+
+
+def send_bot(payload: dict, token: str, channel: str) -> None:
+    req = urllib.request.Request(
+        "https://slack.com/api/chat.postMessage",
+        data=json.dumps({**payload, "channel": channel}).encode("utf-8"),
+        headers={"Content-Type": "application/json; charset=utf-8", "Authorization": f"Bearer {token}"},
+        method="POST")
+    with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:  # noqa: S310 - URL fija https
+        data = json.loads(resp.read().decode("utf-8", "replace"))
+    if not data.get("ok"):
+        raise RuntimeError(f"Slack respondió error: {clean(data.get('error'), 40)}")
+
+
 def send(payload: dict, webhook: str) -> None:
     req = urllib.request.Request(
         webhook, data=json.dumps(payload).encode("utf-8"),
@@ -128,18 +148,27 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0
 
+    token = os.environ.get("SLACK_BOT_TOKEN", "")
+    channel = os.environ.get("SLACK_CHANNEL_ID", "")
     webhook = os.environ.get("SLACK_WEBHOOK_URL", "")
-    if not webhook:
-        print("::warning title=Slack::SLACK_WEBHOOK_URL no está configurado; no se envía la notificación.")
-        return 0
-    if not valid_webhook(webhook):
-        print("::warning title=Slack::SLACK_WEBHOOK_URL no es una URL HTTPS de hooks.slack.com; no se envía.")
+    if token or channel:
+        if not valid_bot(token, channel):
+            print("::warning title=Slack::SLACK_BOT_TOKEN (xoxb-...) o SLACK_CHANNEL_ID (C...) ausente o inválido; no se envía.")
+            return 0
+        sender = lambda: send_bot(payload, token, channel)  # noqa: E731
+    elif webhook:
+        if not valid_webhook(webhook):
+            print("::warning title=Slack::SLACK_WEBHOOK_URL no es una URL HTTPS de hooks.slack.com; no se envía.")
+            return 0
+        sender = lambda: send(payload, webhook)  # noqa: E731
+    else:
+        print("::warning title=Slack::no hay credenciales (SLACK_BOT_TOKEN y SLACK_CHANNEL_ID); no se envía la notificación.")
         return 0
     try:
-        send(payload, webhook)
+        sender()
         print("Notificación enviada a Slack.")
     except (urllib.error.URLError, OSError, RuntimeError, ValueError) as exc:
-        # Sin detalle de la excepción: podría incluir la URL del webhook.
+        # Sin detalle de la excepción: podría incluir credenciales.
         print(f"::warning title=Slack::falló el envío de la notificación ({type(exc).__name__}). "
               "El bloqueo del merge no se ve afectado.")
     return 0
