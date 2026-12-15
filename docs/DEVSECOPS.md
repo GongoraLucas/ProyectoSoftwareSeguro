@@ -179,3 +179,5 @@ python3 -m unittest discover -s .devsecops/tests -v     # 8 pruebas (diff, polí
 - El código de `tools/jlscan` es una copia del repositorio del modelo; si el modelo se reentrena hay que copiar de nuevo `src/jlscan` (incluido `models/`).
 - Las acciones de GitHub están fijadas por versión mayor (`@v4`/`@v5`); para endurecer más, fíjelas por SHA.
 - Slack no tiene equivalente a "chat id"; el destino lo fija el webhook.
+
+> Pipeline DevSecOps verificado (escenario E01).
