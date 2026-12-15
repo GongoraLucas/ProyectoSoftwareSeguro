@@ -3,3 +3,10 @@ dist
 .env
 coverage
 *.log
+
+# Reportes del modelo de minería de datos (en CI se guardan como artefactos)
+reportes/
+reportes-final/
+__pycache__/
+*.egg-info/
+.pytest_cache/
