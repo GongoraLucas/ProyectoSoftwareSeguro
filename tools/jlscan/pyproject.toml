@@ -1,0 +1,34 @@
+# Copia de JLScan para ejecución en CI (solo dependencias de ESCANEO; sin notebooks ni entrenamiento).
+# Fuente original: repositorio JLScan. El modelo entrenado viaja en src/jlscan/models/ y nunca se reentrena en CI.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jlscan"
+version = "0.1.0"
+description = "Análisis de microservicios con minería de datos (SEMMA) según OWASP Top 10:2025 y API Top 10:2023"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "scikit-learn==1.9.1",
+    "pandas==3.1.2",
+    "numpy==2.4.6",
+    "scipy==1.17.1",
+    "joblib==1.6.0",
+    "tree-sitter-language-pack==1.28.0",
+    "pyyaml==6.0.4",
+    "jinja2==3.1.6",
+    "rich==15.0.0",
+    "typer==0.29.3",
+    "lime==0.2.0.1",
+]
+
+[project.scripts]
+jlscan = "jlscan.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+jlscan = ["catalog/*.yaml", "catalog/*.csv", "models/*", "report/templates/*"]

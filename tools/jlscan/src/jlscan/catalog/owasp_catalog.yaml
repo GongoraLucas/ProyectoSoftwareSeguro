@@ -1,0 +1,290 @@
+# Catálogo de las 20 categorías de JLScan (OWASP Top 10:2025 + OWASP API Security Top 10:2023).
+# Fuentes: https://owasp.org/Top10/2025/ y https://owasp.org/API-Security/editions/2023/en/0x11-t10/
+# severidad_base: BAJA | MEDIA | ALTA | CRITICA (se ajusta por contexto en scan/severity.py;
+# es independiente de la confianza del modelo).
+# requiere_validacion_dinamica: true si el análisis estático solo puede dar un indicio.
+categories:
+  - code: A01:2025
+    standard: owasp2025
+    name_es: Pérdida de control de acceso
+    name_en: Broken Access Control
+    description: >-
+      Los usuarios pueden actuar fuera de sus permisos previstos: acceder a recursos ajenos,
+      omitir comprobaciones de autorización, manipular rutas/identificadores o hacer que el
+      servidor llame a destinos no autorizados (incluye SSRF).
+    recommendation: >-
+      Aplicar denegación por defecto, validar la autorización en el servidor para cada recurso
+      y acción, centralizar el control de acceso y registrar sus fallos.
+    severidad_base: ALTA
+    severidad_justificacion: >-
+      Permite lectura o modificación no autorizada de datos y funciones; el impacto depende del
+      recurso expuesto.
+    requiere_validacion_dinamica: false
+  - code: A02:2025
+    standard: owasp2025
+    name_es: Configuración de seguridad incorrecta
+    name_en: Security Misconfiguration
+    description: >-
+      Sistemas, frameworks o contenedores configurados de forma insegura: credenciales por
+      defecto, modo debug activo, CORS abierto, cabeceras ausentes, servicios innecesarios.
+    recommendation: >-
+      Endurecer la configuración por entorno, eliminar valores por defecto y funciones no
+      usadas, y verificar la configuración de forma automatizada en el pipeline.
+    severidad_base: MEDIA
+    severidad_justificacion: >-
+      Suele ser fácil de explotar pero su impacto varía según qué configuración queda expuesta.
+    requiere_validacion_dinamica: false
+  - code: A03:2025
+    standard: owasp2025
+    name_es: Fallas en la cadena de suministro de software
+    name_en: Software Supply Chain Failures
+    description: >-
+      Riesgos en dependencias, herramientas de compilación e imágenes: versiones vulnerables o
+      sin fijar, fuentes no confiables, imágenes base sin verificar.
+    recommendation: >-
+      Fijar versiones y verificar integridad, mantener un SBOM, auditar dependencias de forma
+      continua y usar imágenes base y registros confiables.
+    severidad_base: ALTA
+    severidad_justificacion: >-
+      Un componente comprometido hereda los privilegios de la aplicación y afecta a todos los
+      servicios que lo usan.
+    requiere_validacion_dinamica: false
+  - code: A04:2025
+    standard: owasp2025
+    name_es: Fallas criptográficas
+    name_en: Cryptographic Failures
+    description: >-
+      Uso de algoritmos débiles u obsoletos, secretos y claves embebidos en el código, ausencia
+      de cifrado en tránsito o en reposo, aleatoriedad predecible.
+    recommendation: >-
+      Usar algoritmos y longitudes de clave vigentes, gestionar secretos fuera del código,
+      cifrar datos sensibles en tránsito y reposo y usar generadores criptográficamente seguros.
+    severidad_base: ALTA
+    severidad_justificacion: >-
+      Compromete la confidencialidad e integridad de datos sensibles y credenciales.
+    requiere_validacion_dinamica: false
+  - code: A05:2025
+    standard: owasp2025
+    name_es: Inyección
+    name_en: Injection
+    description: >-
+      Datos no confiables llegan a un intérprete (SQL, comandos del SO, NoSQL, LDAP, plantillas,
+      XSS) sin validación ni parametrización.
+    recommendation: >-
+      Usar consultas parametrizadas y APIs seguras, validar y codificar la entrada y aplicar el
+      principio de mínimo privilegio al intérprete.
+    severidad_base: CRITICA
+    severidad_justificacion: >-
+      Puede derivar en ejecución de código o exfiltración total de datos.
+    requiere_validacion_dinamica: false
+  - code: A06:2025
+    standard: owasp2025
+    name_es: Diseño inseguro
+    name_en: Insecure Design
+    description: >-
+      Faltan controles de seguridad en el diseño: ausencia de límites, validaciones de negocio o
+      modelado de amenazas, flujos que permiten abuso.
+    recommendation: >-
+      Incorporar modelado de amenazas, patrones de diseño seguro y pruebas de abuso desde las
+      fases tempranas del desarrollo.
+    severidad_base: MEDIA
+    severidad_justificacion: >-
+      Es un defecto de diseño difícil de confirmar solo con el código; el impacto depende del
+      flujo afectado.
+    requiere_validacion_dinamica: true
+  - code: A07:2025
+    standard: owasp2025
+    name_es: Fallas de autenticación
+    name_en: Authentication Failures
+    description: >-
+      Mecanismos de identificación débiles: contraseñas por defecto o en claro, tokens sin
+      verificación o sin expiración, sesiones inseguras, ausencia de límite de intentos.
+    recommendation: >-
+      Usar autenticación multifactor donde aplique, verificar firma y expiración de tokens,
+      almacenar contraseñas con hash adaptativo y limitar intentos.
+    severidad_base: ALTA
+    severidad_justificacion: >-
+      Permite suplantar identidades y obtener acceso con los privilegios de la víctima.
+    requiere_validacion_dinamica: false
+  - code: A08:2025
+    standard: owasp2025
+    name_es: Fallas en la integridad del software o de los datos
+    name_en: Software or Data Integrity Failures
+    description: >-
+      Código o datos aceptados sin verificar su integridad: deserialización insegura,
+      actualizaciones o artefactos sin firma, pipelines sin controles.
+    recommendation: >-
+      Verificar firmas e integridad de artefactos y datos, evitar deserializar datos no
+      confiables y proteger el pipeline de entrega.
+    severidad_base: ALTA
+    severidad_justificacion: >-
+      La deserialización o ejecución de artefactos manipulados puede llevar a ejecución remota.
+    requiere_validacion_dinamica: false
+  - code: A09:2025
+    standard: owasp2025
+    name_es: Fallas en el registro, alerta y monitoreo de seguridad
+    name_en: Security Logging and Alerting Failures
+    description: >-
+      Eventos de seguridad no registrados o sin alertas, registros con datos sensibles o
+      manipulables (log injection), ausencia de trazabilidad.
+    recommendation: >-
+      Registrar eventos de autenticación y control de acceso con contexto suficiente, evitar
+      datos sensibles en logs y configurar alertas y retención.
+    severidad_base: BAJA
+    severidad_justificacion: >-
+      No es explotable por sí sola, pero impide detectar y responder a ataques.
+    requiere_validacion_dinamica: true
+  - code: A10:2025
+    standard: owasp2025
+    name_es: Manejo inadecuado de condiciones excepcionales
+    name_en: Mishandling of Exceptional Conditions
+    description: >-
+      Errores y excepciones mal manejados: bloques catch vacíos, fallos que abren el acceso
+      (fail-open), mensajes de error con trazas o datos internos.
+    recommendation: >-
+      Manejar las excepciones de forma centralizada, fallar de forma segura (denegando) y no
+      exponer detalles internos al cliente.
+    severidad_base: MEDIA
+    severidad_justificacion: >-
+      Puede filtrar información interna o dejar controles sin efecto ante un fallo.
+    requiere_validacion_dinamica: false
+  - code: API1:2023
+    standard: api2023
+    name_es: Autorización incorrecta a nivel de objeto
+    name_en: Broken Object Level Authorization
+    description: >-
+      Endpoints que reciben el identificador de un objeto sin comprobar que el usuario tiene
+      permiso sobre ese objeto concreto (IDOR/BOLA).
+    recommendation: >-
+      Verificar en cada acceso que el usuario autenticado es propietario o tiene permiso sobre
+      el objeto y preferir identificadores no predecibles.
+    severidad_base: ALTA
+    severidad_justificacion: >-
+      Es el riesgo más frecuente en APIs y permite acceder a datos de otros usuarios.
+    requiere_validacion_dinamica: true
+  - code: API2:2023
+    standard: api2023
+    name_es: Autenticación incorrecta
+    name_en: Broken Authentication
+    description: >-
+      Mecanismos de autenticación de la API mal implementados: tokens JWT sin verificar,
+      secretos débiles, endpoints sin autenticación, ausencia de protección contra fuerza bruta.
+    recommendation: >-
+      Exigir autenticación en todos los endpoints sensibles, validar firma, expiración y
+      audiencia de los tokens y proteger los flujos de credenciales.
+    severidad_base: ALTA
+    severidad_justificacion: >-
+      Permite a un atacante asumir la identidad de otros usuarios de la API.
+    requiere_validacion_dinamica: false
+  - code: API3:2023
+    standard: api2023
+    name_es: Autorización incorrecta a nivel de propiedades del objeto
+    name_en: Broken Object Property Level Authorization
+    description: >-
+      La API expone propiedades sensibles de un objeto o permite modificarlas masivamente
+      (exposición excesiva de datos, mass assignment).
+    recommendation: >-
+      Devolver solo los campos necesarios mediante DTOs, usar listas blancas de propiedades
+      editables y no enlazar directamente la entrada a las entidades.
+    severidad_base: ALTA
+    severidad_justificacion: >-
+      Puede filtrar datos sensibles o permitir escalada de privilegios por asignación masiva.
+    requiere_validacion_dinamica: false
+  - code: API4:2023
+    standard: api2023
+    name_es: Consumo ilimitado de recursos
+    name_en: Unrestricted Resource Consumption
+    description: >-
+      La API no limita tamaño, frecuencia ni cantidad de recursos por petición: sin rate
+      limiting, sin paginación, sin límites de carga o tiempo de ejecución.
+    recommendation: >-
+      Aplicar límites de tasa, paginación obligatoria, topes de tamaño y tiempo de ejecución y
+      cuotas por cliente.
+    severidad_base: MEDIA
+    severidad_justificacion: >-
+      Facilita denegación de servicio y sobrecostos, normalmente sin pérdida directa de datos.
+    requiere_validacion_dinamica: false
+  - code: API5:2023
+    standard: api2023
+    name_es: Autorización incorrecta a nivel de función
+    name_en: Broken Function Level Authorization
+    description: >-
+      Funciones administrativas o privilegiadas accesibles por usuarios sin el rol requerido,
+      por falta de comprobación de roles en el endpoint.
+    recommendation: >-
+      Denegar por defecto, exigir roles explícitos en cada endpoint privilegiado y separar las
+      rutas administrativas.
+    severidad_base: ALTA
+    severidad_justificacion: >-
+      Da acceso a operaciones privilegiadas (administración, borrado, modificación global).
+    requiere_validacion_dinamica: false
+  - code: API6:2023
+    standard: api2023
+    name_es: Acceso ilimitado a flujos de negocio sensibles
+    name_en: Unrestricted Access to Sensitive Business Flows
+    description: >-
+      Flujos de negocio (compras, registros, reservas) que pueden automatizarse o abusarse sin
+      controles anti-automatización ni límites por usuario.
+    recommendation: >-
+      Identificar los flujos sensibles, limitar su frecuencia por usuario/dispositivo y añadir
+      controles anti-automatización.
+    severidad_base: MEDIA
+    severidad_justificacion: >-
+      El daño es de negocio y depende de la lógica específica; difícil de evaluar sin contexto.
+    requiere_validacion_dinamica: true
+  - code: API7:2023
+    standard: api2023
+    name_es: Falsificación de solicitudes del lado del servidor
+    name_en: Server Side Request Forgery
+    description: >-
+      La API obtiene un recurso remoto a partir de una URL controlada por el usuario sin
+      validarla, permitiendo alcanzar servicios internos.
+    recommendation: >-
+      Validar URLs contra una lista blanca, bloquear rangos internos y deshabilitar redirecciones
+      automáticas en las peticiones salientes.
+    severidad_base: ALTA
+    severidad_justificacion: >-
+      Permite acceder a servicios internos y metadatos de la nube desde la red del servidor.
+    requiere_validacion_dinamica: false
+  - code: API8:2023
+    standard: api2023
+    name_es: Configuración de seguridad incorrecta
+    name_en: Security Misconfiguration
+    description: >-
+      Configuración insegura de la API o su infraestructura: CORS permisivo, TLS ausente,
+      cabeceras de seguridad faltantes, errores detallados, métodos HTTP innecesarios.
+    recommendation: >-
+      Restringir CORS y métodos HTTP, forzar TLS, añadir cabeceras de seguridad y automatizar la
+      revisión de configuración.
+    severidad_base: MEDIA
+    severidad_justificacion: >-
+      Amplía la superficie de ataque; la gravedad depende de qué configuración queda expuesta.
+    requiere_validacion_dinamica: false
+  - code: API9:2023
+    standard: api2023
+    name_es: Gestión inadecuada del inventario de API
+    name_en: Improper Inventory Management
+    description: >-
+      Versiones antiguas, endpoints de depuración o documentación expuesta que no están
+      inventariados ni protegidos (Swagger público, /v1 sin retirar).
+    recommendation: >-
+      Mantener un inventario actualizado de versiones y entornos, retirar endpoints obsoletos y
+      restringir la documentación y el acceso a entornos no productivos.
+    severidad_base: MEDIA
+    severidad_justificacion: >-
+      Deja expuestas superficies olvidadas que suelen carecer de controles actuales.
+    requiere_validacion_dinamica: false
+  - code: API10:2023
+    standard: api2023
+    name_es: Consumo inseguro de API
+    name_en: Unsafe Consumption of APIs
+    description: >-
+      El servicio confía sin validar en datos de APIs de terceros o de otros microservicios:
+      sin validar respuestas, sin TLS, sin timeouts, siguiendo redirecciones ciegamente.
+    recommendation: >-
+      Tratar los datos de terceros como no confiables, validarlos, usar TLS con verificación y
+      definir timeouts y límites de redirección.
+    severidad_base: MEDIA
+    severidad_justificacion: >-
+      Un servicio externo comprometido puede propagar datos maliciosos al sistema.
+    requiere_validacion_dinamica: false

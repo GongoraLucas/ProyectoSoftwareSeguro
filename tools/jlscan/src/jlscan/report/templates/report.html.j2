@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JLScan — {{ r.metadata.project }}</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--fg:#1c2330;--card:#fff;--line:#d9dee7;--muted:#5b6575;
+--crit:#8b0f1c;--alta:#c0392b;--media:#b7791f;--baja:#2f855a;--acc:#2b5fb3}
+@media(prefers-color-scheme:dark){:root{--bg:#10141b;--fg:#e6e9ef;--card:#181e28;--line:#2b3442;
+--muted:#9aa5b5;--acc:#6ea0ee}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);
+font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 64px}
+h1{margin:0 0 4px}h2{margin:32px 0 12px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.muted{color:var(--muted)}
+.banner{border-left:4px solid var(--media);background:var(--card);padding:10px 14px;margin:16px 0;
+border-radius:4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.card b{display:block;font-size:24px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line)}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted)}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;color:#fff;
+background:var(--muted)}
+.CRITICA{background:var(--crit)}.ALTA{background:var(--alta)}.MEDIA{background:var(--media)}
+.BAJA{background:var(--baja)}.PENDIENTE_REVISION{background:#6b46c1}
+.REQUIERE_VERIFICACION{background:var(--acc)}
+.na{opacity:.75}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
+.filters label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+select{padding:4px;background:var(--card);color:var(--fg);border:1px solid var(--line)}
+details.f{background:var(--card);border:1px solid var(--line);border-radius:6px;margin:8px 0}
+details.f>summary{cursor:pointer;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;
+align-items:center}
+details.f .body{padding:4px 14px 12px;border-top:1px solid var(--line)}
+dl{display:grid;grid-template-columns:170px 1fr;gap:4px 12px;margin:8px 0}dt{color:var(--muted)}
+dd{margin:0;overflow-wrap:anywhere}
+pre{background:var(--bg);border:1px solid var(--line);padding:8px;overflow:auto;font-size:13px;
+border-radius:4px}
+code{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+#none{display:none;padding:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>JLScan — reporte de análisis</h1>
+<div class="muted">Proyecto <b>{{ r.metadata.project }}</b> · {{ r.metadata.generated_at }} ·
+JLScan {{ r.metadata.tool_version }} · modelo {{ r.metadata.model_version }} ·
+estándares: {{ r.metadata.standards | join(", ") }}</div>
+<div class="banner"><b>Hallazgos potenciales — requieren verificación.</b> {{ r.disclaimer }}</div>
+
+<h2>Resumen</h2>
+<div class="cards">
+<div class="card">Microservicios<b>{{ r.summary.services }}</b></div>
+<div class="card">Archivos analizados<b>{{ r.summary.files_analyzed }}</b></div>
+<div class="card">Archivos omitidos<b>{{ r.summary.files_skipped }}</b></div>
+<div class="card">Hallazgos potenciales<b>{{ r.summary.findings }}</b></div>
+{% for sev, n in r.summary.by_severity.items() %}
+<div class="card">Severidad {{ sev }}<b>{{ n }}</b></div>
+{% endfor %}
+</div>
+<p class="muted">{{ r.metadata.confidence_note }}</p>
+
+<h2>Microservicios</h2>
+<table>
+<tr><th>Servicio</th><th>Lenguajes</th><th>Tecnologías</th><th>Archivos</th><th>Puertos</th>
+<th>Hallazgos</th></tr>
+{% for s in r.services %}
+<tr><td>{{ s.name }}<div class="muted">{{ s.path }}</div></td>
+<td>{{ s.languages | join(", ") or "—" }}</td><td>{{ s.technologies | join(", ") or "—" }}</td>
+<td>{{ s.files_analyzed }}</td><td>{{ s.published_ports | join(", ") or "—" }}</td>
+<td>{{ s.findings }}</td></tr>
+{% endfor %}
+</table>
+
+<h2>Cobertura de categorías</h2>
+<table>
+<tr><th>Código</th><th>Categoría</th><th>Modelo</th><th>Hallazgos</th></tr>
+{% for c in r.categories %}
+<tr class="{{ '' if c.evaluated else 'na' }}"><td>{{ c.code }}</td><td>{{ c.name_es }}</td>
+<td>{{ "evaluada" if c.evaluated else "NO evaluada" }}</td><td>{{ c.findings }}</td></tr>
+{% endfor %}
+</table>
+{% if r.categories_not_evaluated %}
+<p class="muted"><b>Categorías no evaluadas ({{ r.categories_not_evaluated | length }}):</b>
+{{ r.categories_not_evaluated[0].reason }} Esto no significa que el proyecto esté libre de ellas.</p>
+{% endif %}
+
+<h2>Hallazgos</h2>
+<div class="filters">
+<label>Microservicio<select id="f-service"><option value="">Todos</option>
+{% for s in r.services if s.findings %}<option>{{ s.name }}</option>{% endfor %}</select></label>
+<label>Categoría<select id="f-category"><option value="">Todas</option>
+{% for c in r.categories if c.findings %}<option>{{ c.code }}</option>{% endfor %}</select></label>
+<label>Severidad<select id="f-severity"><option value="">Todas</option>
+{% for sev in ["CRITICA", "ALTA", "MEDIA", "BAJA"] %}<option>{{ sev }}</option>{% endfor %}
+</select></label>
+<label>Estado<select id="f-status"><option value="">Todos</option>
+<option>REQUIERE_VERIFICACION</option><option>PENDIENTE_REVISION</option></select></label>
+</div>
+<div id="list">
+{% for f in r.findings %}
+<details class="f" data-service="{{ f.service }}"
+data-categories="{{ (f.owasp2025 + f.api2023) | join(' ') }}" data-severity="{{ f.severity }}"
+data-status="{{ f.status }}">
+<summary><b>{{ f.id }}</b><span class="badge {{ f.severity }}">{{ f.severity }}</span>
+<span class="badge {{ f.status }}">{{ f.status }}</span>
+<span>{{ f.service }} · <code>{{ f.file }}:{{ f.line }}</code></span>
+<span class="muted">{{ (f.owasp2025 + f.api2023) | join(", ") or "sin categoría" }}</span></summary>
+<div class="body">
+<dl>
+<dt>Descripción</dt><dd>{{ f.description }}</dd>
+<dt>Ruta</dt><dd><code>{{ f.path }}</code> (líneas {{ f.line }}–{{ f.end_line }})</dd>
+<dt>OWASP Top 10:2025</dt><dd>{{ f.owasp2025 | join(", ") or "—" }}</dd>
+<dt>OWASP API 2023</dt><dd>{{ f.api2023 | join(", ") or "—" }}</dd>
+<dt>CWE</dt><dd>{{ f.cwe or "no establecido" }} <span class="muted">{{ f.cwe_note }}</span></dd>
+<dt>Confianza del modelo</dt><dd>{{ "%.2f" | format(f.confidence) }}</dd>
+<dt>Severidad</dt><dd>{{ f.severity }} — {{ f.severity_justification }}</dd>
+<dt>Recomendación</dt><dd>{{ f.recommendation }}</dd>
+{% if f.needs_dynamic_validation %}
+<dt>Validación dinámica</dt><dd>Esta categoría requiere pruebas dinámicas para confirmarse.</dd>
+{% endif %}
+{% if f.related_categories %}
+<dt>Categorías relacionadas</dt><dd>{% for rc in f.related_categories %}{{ rc.code }}
+({{ rc.relation }}){{ ", " if not loop.last }}{% endfor %}</dd>
+{% endif %}
+</dl>
+{% if f.evidence.signals %}
+<b>Señales activadas</b>
+<ul>{% for s in f.evidence.signals %}
+<li><code>{{ s.name }}</code> ({{ s.family }}) — líneas {{ s.lines | join(", ") }}</li>
+{% endfor %}</ul>
+{% endif %}
+<b>Fragmento</b> <span class="muted">desde la línea {{ f.evidence.snippet_start_line }}</span>
+<pre><code>{{ f.evidence.snippet }}</code></pre>
+{% if f.evidence.lime_tokens %}
+<b>Palabras con más peso (LIME)</b>
+<ul>{% for t in f.evidence.lime_tokens %}<li>{{ t }}</li>{% endfor %}</ul>
+{% endif %}
+<div class="muted">ID estable: {{ f.fingerprint }}</div>
+</div>
+</details>
+{% endfor %}
+</div>
+<div id="none">Ningún hallazgo coincide con los filtros.</div>
+{% if not r.findings %}<p>No se emitieron hallazgos potenciales.</p>{% endif %}
+
+{% if r.skipped_files or r.errors %}
+<h2>Archivos omitidos y errores</h2>
+{% if r.errors %}<ul>{% for e in r.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+<p class="muted">{% for reason, n in r.skipped_by_reason.items() %}{{ n }} {{ reason }}
+{{ "· " if not loop.last }}{% endfor %}</p>
+{% endif %}
+</main>
+<script>
+(function(){
+var ids=["service","category","severity","status"];
+var sel={};ids.forEach(function(i){sel[i]=document.getElementById("f-"+i);});
+function apply(){
+var shown=0;
+document.querySelectorAll("details.f").forEach(function(d){
+var ok=(!sel.service.value||d.dataset.service===sel.service.value)
+&&(!sel.category.value||d.dataset.categories.split(" ").indexOf(sel.category.value)>-1)
+&&(!sel.severity.value||d.dataset.severity===sel.severity.value)
+&&(!sel.status.value||d.dataset.status===sel.status.value);
+d.style.display=ok?"":"none";if(ok)shown++;});
+document.getElementById("none").style.display=shown?"none":"block";}
+ids.forEach(function(i){sel[i].addEventListener("change",apply);});
+})();
+</script>
+</body>
+</html>

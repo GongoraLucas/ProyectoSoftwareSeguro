@@ -1,0 +1,14 @@
+owasp2025,api2023,relacion,justificacion
+A01:2025,API1:2023,cwe_compartido,"Comparten CWE-285, CWE-639 en las fuentes oficiales"
+A01:2025,API5:2023,cwe_compartido,Comparten CWE-285 en las fuentes oficiales
+A01:2025,API7:2023,cwe_compartido,Comparten CWE-918 en las fuentes oficiales
+A01:2025,API10:2023,cwe_compartido,Comparten CWE-200 en las fuentes oficiales
+A02:2025,API8:2023,cwe_compartido,"Comparten CWE-16, CWE-942 en las fuentes oficiales"
+A04:2025,API8:2023,cwe_compartido,Comparten CWE-319 en las fuentes oficiales
+A04:2025,API10:2023,cwe_compartido,Comparten CWE-319 en las fuentes oficiales
+A05:2025,API10:2023,cwe_compartido,Comparten CWE-20 en las fuentes oficiales
+A06:2025,API4:2023,cwe_compartido,Comparten CWE-799 en las fuentes oficiales
+A06:2025,API8:2023,cwe_compartido,Comparten CWE-444 en las fuentes oficiales
+A07:2025,API2:2023,cwe_compartido,Comparten CWE-307 en las fuentes oficiales
+A08:2025,API3:2023,cwe_compartido,Comparten CWE-915 en las fuentes oficiales
+A10:2025,API8:2023,cwe_compartido,Comparten CWE-209 en las fuentes oficiales

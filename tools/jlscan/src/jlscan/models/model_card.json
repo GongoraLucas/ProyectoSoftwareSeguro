@@ -1,0 +1,232 @@
+{
+  "seed": 42,
+  "trained_at": "2026-12-01T14:40:40+00:00",
+  "dataset_sha256": "b2c70c82080e57895a7214e9e2c602c0d7f20884209b52ce028c9dbd35b4a6ef",
+  "trained_on": "train (test no usado; umbrales elegidos en val)",
+  "versions": {
+    "python": "3.11.18",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "scipy": "1.17.1",
+    "joblib": "1.6.0"
+  },
+  "stage1": {
+    "model": "logreg",
+    "params": "100.0",
+    "tau1": 0.48,
+    "val_threshold_0.5": {
+      "precision": 0.8732,
+      "recall": 0.8818,
+      "f1": 0.8775,
+      "f1_macro": 0.8652,
+      "infer_ms_per_row": 0.002
+    },
+    "val_tau1": {
+      "precision": 0.8696,
+      "recall": 0.8867,
+      "f1": 0.878,
+      "f1_macro": 0.8651,
+      "infer_ms_per_row": 0.002
+    }
+  },
+  "stage2": {
+    "model": "logreg",
+    "tau2": {
+      "A01:2025": 0.19,
+      "A02:2025": 0.9,
+      "A04:2025": 0.86,
+      "A05:2025": 0.6,
+      "A06:2025": 0.5,
+      "A07:2025": 0.27,
+      "A08:2025": 0.5,
+      "A10:2025": 0.37,
+      "API4:2023": 0.5,
+      "API8:2023": 0.5
+    },
+    "tau2_method": {
+      "A01:2025": "max_f1",
+      "A02:2025": "max_f1",
+      "A04:2025": "max_f1",
+      "A05:2025": "max_f1",
+      "A06:2025": "max_f1",
+      "A07:2025": "max_f1",
+      "A08:2025": "default_poco_soporte",
+      "A10:2025": "max_f1",
+      "API4:2023": "default_poco_soporte",
+      "API8:2023": "max_f1"
+    },
+    "val_threshold_0.5": {
+      "f1_macro": 0.8056,
+      "f1_micro": 0.9223,
+      "hamming_loss": 0.0162,
+      "infer_ms_per_row": 0.016
+    },
+    "val_tau2": {
+      "f1_macro": 0.8432,
+      "f1_micro": 0.9545,
+      "hamming_loss": 0.0094
+    },
+    "val_per_category_threshold_0.5": [
+      {
+        "categoria": "A01:2025",
+        "support": 23,
+        "precision": 0.8333,
+        "recall": 0.8696,
+        "f1": 0.8511
+      },
+      {
+        "categoria": "A02:2025",
+        "support": 7,
+        "precision": 0.7,
+        "recall": 1.0,
+        "f1": 0.8235
+      },
+      {
+        "categoria": "A04:2025",
+        "support": 71,
+        "precision": 0.9429,
+        "recall": 0.9296,
+        "f1": 0.9362
+      },
+      {
+        "categoria": "A05:2025",
+        "support": 45,
+        "precision": 0.898,
+        "recall": 0.9778,
+        "f1": 0.9362
+      },
+      {
+        "categoria": "A06:2025",
+        "support": 21,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      {
+        "categoria": "A07:2025",
+        "support": 12,
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1": 0.9091
+      },
+      {
+        "categoria": "A08:2025",
+        "support": 2,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667
+      },
+      {
+        "categoria": "A10:2025",
+        "support": 8,
+        "precision": 1.0,
+        "recall": 0.875,
+        "f1": 0.9333
+      },
+      {
+        "categoria": "API4:2023",
+        "support": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "categoria": "API8:2023",
+        "support": 8,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    ]
+  },
+  "evaluated_categories": [
+    "A01:2025",
+    "A02:2025",
+    "A04:2025",
+    "A05:2025",
+    "A06:2025",
+    "A07:2025",
+    "A08:2025",
+    "A10:2025",
+    "API4:2023",
+    "API8:2023"
+  ],
+  "not_evaluated_categories": [
+    "A03:2025",
+    "A09:2025",
+    "API1:2023",
+    "API2:2023",
+    "API3:2023",
+    "API5:2023",
+    "API6:2023",
+    "API7:2023",
+    "API9:2023",
+    "API10:2023"
+  ],
+  "feature_signals": [
+    "sql_concat",
+    "sql_sink_call",
+    "sql_parameterized",
+    "nosql_operator_injection",
+    "command_exec",
+    "ldap_xpath_query",
+    "html_output_unescaped",
+    "path_from_input",
+    "route_handler",
+    "auth_annotation",
+    "route_without_auth",
+    "ownership_check",
+    "csrf_or_cors_disabled",
+    "admin_or_privileged_route",
+    "input_validation",
+    "raw_request_input",
+    "mass_assignment",
+    "weak_hash",
+    "weak_cipher",
+    "insecure_random",
+    "secure_crypto_api",
+    "tls_verification_disabled",
+    "empty_catch",
+    "bare_except_pass",
+    "catch_empty_block",
+    "stacktrace_exposed",
+    "logging_sensitive",
+    "logging_present",
+    "debug_enabled",
+    "cors_wildcard",
+    "actuator_exposed",
+    "container_privileged",
+    "db_port_exposed",
+    "unpinned_version",
+    "http_plain_endpoint",
+    "security_headers_present",
+    "hardcoded_secret",
+    "secret_from_env",
+    "default_credentials",
+    "jwt_unverified",
+    "jwt_usage",
+    "path_id_param",
+    "api_versioned",
+    "write_verb",
+    "listing_without_limit",
+    "pagination_or_limit",
+    "rate_limit_present",
+    "sensitive_data_in_response",
+    "outbound_http_call",
+    "url_from_user_input",
+    "unsafe_deserialization",
+    "xxe_parser",
+    "dependency_pinned",
+    "metric_loc",
+    "metric_calls",
+    "metric_complexity",
+    "metric_nesting"
+  ],
+  "status_logic": {
+    "p_vuln < tau1": "SIN_HALLAZGO",
+    "p_vuln >= tau1 y alguna p_cat >= tau2": "REQUIERE_VERIFICACION",
+    "p_vuln >= tau1 y ninguna p_cat >= tau2": "PENDIENTE_REVISION"
+  },
+  "note": "Hallazgo potencial, no vulnerabilidad confirmada. Confianza != severidad."
+}
