@@ -41,7 +41,7 @@ describe('1. Creación válida', () => {
     expect(res.body.items.map((i: any) => [i.unitPrice, i.subtotal])).toEqual(expect.arrayContaining([['899.99', '899.99'], ['19.90', '39.80']]));
     const row = await db.query('SELECT customer_id, total::text FROM orders WHERE id = $1', [res.body.id]);
     expect(row.rows[0]).toEqual({ customer_id: U.ana.id, total: '939.79' });
-    expect(await dbState(db)).toEqual({ orders: before.orders + 1, items: before.items + 2, audit: before.audit + 1 });
+    expect(await dbState(db)).toEqual({ ...before, orders: before.orders + 1, items: before.items + 2, audit: before.audit + 1 });
   });
 
   it('[R1][R3] registra la auditoría con el actor del JWT y el identificador de correlación recibido', async () => {
