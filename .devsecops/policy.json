@@ -31,5 +31,5 @@
     "libs/common/": "common (compartido: users, products, orders)"
   },
   "protected_paths": [".github/", ".devsecops/", "tools/jlscan/"],
-  "pipeline_maintainers": ["GongoraLucas"]
+  "pipeline_maintainers": ["GongoraLucas","JoseLeitonAdmin"]
 }
