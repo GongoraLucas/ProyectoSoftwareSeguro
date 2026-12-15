@@ -124,6 +124,8 @@ Plantilla de rama de trabajo (siempre desde `dev`): `git checkout dev && git pul
 | **E11** | `git checkout dev && git commit --allow-empty -m x && git push origin dev` | `remote: error: GH013 Repository rule violations`, operación rechazada. |
 | **E12** | `gh secret set SLACK_WEBHOOK_URL --body 'https://hooks.slack.com/services/T000/B000/INVALIDO'`, luego repita E02. | La alerta falla con advertencia en el log del workflow *Notificar a Slack*, **pero el merge sigue bloqueado**. Restaure el secreto real después. |
 
+**Importante:** GitHub asocia los checks al *commit*, no al PR. Para E03, E04 y E05 use una rama/commit distinto al del PR válido (p. ej. `feature/e03-prueba` con su propio commit); si dos PR comparten el mismo commit, el fallo de uno aparece también en el otro.
+
 Los pasos completos (rama, commit, push) de cada escenario siguen el patrón:
 
 ```bash
@@ -180,4 +182,3 @@ python3 -m unittest discover -s .devsecops/tests -v     # 8 pruebas (diff, polí
 - Las acciones de GitHub están fijadas por versión mayor (`@v4`/`@v5`); para endurecer más, fíjelas por SHA.
 - Slack no tiene equivalente a "chat id"; el destino lo fija el webhook.
 
-> Pipeline DevSecOps verificado (escenario E01).
