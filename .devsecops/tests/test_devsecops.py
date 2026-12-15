@@ -97,6 +97,20 @@ class Slack(unittest.TestCase):
                 self.assertEqual(notify_slack.main(["--result", str(p)]), 0)
         self.assertFalse(notify_slack.valid_webhook("https://evil.example/services/x"))
 
+    def test_bot_mode(self):
+        self.assertTrue(notify_slack.valid_bot("xoxb-1-2-abc", "C0123456789"))
+        self.assertFalse(notify_slack.valid_bot("xoxp-1", "C0123456789"))
+        self.assertFalse(notify_slack.valid_bot("xoxb-1-2-abc", "general"))
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "r.json"
+            p.write_text(json.dumps(self.RESULT))
+            env = {"SLACK_BOT_TOKEN": "xoxb-1-2-abc", "SLACK_CHANNEL_ID": "C0123456789"}
+            with mock.patch.dict(os.environ, env), mock.patch.object(notify_slack, "send_bot") as sb:
+                self.assertEqual(notify_slack.main(["--result", str(p)]), 0)
+                sb.assert_called_once()
+            with mock.patch.dict(os.environ, env), mock.patch.object(notify_slack, "send_bot", side_effect=RuntimeError("x")):
+                self.assertEqual(notify_slack.main(["--result", str(p)]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

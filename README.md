@@ -2,12 +2,13 @@
 
 Proyecto de microservicios (**Usuarios, Productos, Órdenes** + API Gateway nginx + PostgreSQL) con un pipeline **DevSecOps** en GitHub Actions que analiza cada Pull Request con el modelo de minería de datos **JLScan** (metodología SEMMA, OWASP Top 10:2025 y OWASP API Security Top 10:2023), bloquea el merge ante vulnerabilidades y avisa por **Slack**.
 
-**Tecnologías:** NestJS 11 · TypeScript · PostgreSQL 16 · TypeORM · nginx · Docker Compose · Jest · GitHub Actions · Python 3.11 (JLScan) · Slack Incoming Webhooks.
+**Tecnologías:** NestJS 11 · TypeScript · PostgreSQL 16 · TypeORM · nginx · Docker Compose · Jest · GitHub Actions · Python 3.11 (JLScan) · Slack Bot API (`chat.postMessage`).
 
 | Documento | Contenido |
 | --- | --- |
 | [`docs/DEVSECOPS.md`](docs/DEVSECOPS.md) | **Guía del pipeline**: arquitectura, política de bloqueo, configuración (Slack, ramas), escenarios E01–E12 con comandos, evidencias. |
 | [`DESPLIEGUE.md`](DESPLIEGUE.md) | Instalación y ejecución de los microservicios (Docker Compose, seeds, pruebas). |
+| [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | **Diagrama de arquitectura** de la solución DevSecOps (componentes, flujo de ramas, pipeline y notificaciones). |
 | [`docs/STRIDE.md`](docs/STRIDE.md) | Modelado de amenazas STRIDE (21 amenazas). |
 
 ## Arquitectura
@@ -28,7 +29,7 @@ flowchart LR
   J --> R[(Reporte JSON/HTML<br/>artefacto)]
   J -- hallazgos / error --> B
   J -- hallazgos / error --> W[workflow_run: Notificar a Slack]
-  W -- HTTPS webhook --> S[Canal de Slack]
+  W -- HTTPS chat.postMessage --> S[Canal de Slack]
   J -- ok --> P[Compilar + pruebas unitarias / integración / API / auth]
   P -- ok --> OK[Merge habilitado]
   P -- falla --> B
@@ -59,7 +60,7 @@ echo $?     # 0 = sin bloqueantes · 1 = vulnerabilidades · 2 = el modelo fall�
 
 ## Configuración del pipeline (resumen)
 
-1. Crear el webhook de Slack y guardarlo como secreto: `gh secret set SLACK_WEBHOOK_URL`.
+1. Crear la app de Slack (scope `chat:write`) y guardar las credenciales como secretos: `gh secret set SLACK_BOT_TOKEN` y `gh secret set SLACK_CHANNEL_ID`.
 2. Subir `main`, crear `dev` y `test` desde `main`.
 3. Activar la protección de ramas: `./scripts/setup-branch-protection.sh`.
 
