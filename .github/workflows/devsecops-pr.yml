@@ -169,6 +169,9 @@ jobs:
           sed -i "s|^DB_PASSWORD=.*|DB_PASSWORD=${db_pass}|" .env auth-service/.env
           sed -i "s|^SERVICE_TOKEN=.*|SERVICE_TOKEN=${svc_token}|" auth-service/.env stego-service/.env
           sed -i "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=${admin_pass}|" auth-service/.env
+          # La imagen de AUTH corre como "node" (uid 1000) y el runner es uid 1001: sin esto no puede leer
+          # la clave privada (EACCES). Se mantiene 600; solo cambia el dueño. La pública ya es 644.
+          sudo chown 1000:1000 keys/private.pem
           docker compose up -d --build --wait
           docker compose exec -T auth npm run migration:run
           docker compose exec -T auth npm run seed
