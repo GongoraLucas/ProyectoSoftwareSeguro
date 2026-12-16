@@ -95,6 +95,15 @@ def service_for(file: str, policy: dict) -> str:
     return "(raíz)"
 
 
+def repo_path(finding: dict) -> str:
+    """Ruta del hallazgo relativa a la raíz del repositorio.
+
+    JLScan entrega ``file`` relativo al microservicio y ``path`` relativo a la raíz; la política
+    (``exclude_paths``, ``services``) y el ``git diff`` usan rutas desde la raíz.
+    """
+    return str(finding.get("path") or finding.get("file", ""))
+
+
 def overlaps(finding: dict, ranges: list[tuple[int, int]]) -> bool:
     start = int(finding.get("line") or 0)
     end = int(finding.get("end_line") or start)
@@ -122,7 +131,7 @@ def evaluate(report: dict, policy: dict, scope: str, changes: dict[str, list[tup
     in_scope, blocking = [], []
     rules = policy.get("blocking", {})
     for finding in report.get("findings", []):
-        file = str(finding.get("file", ""))
+        file = repo_path(finding)
         if is_excluded(file, policy):
             continue
         if scope == "diff" and not (file in changes and overlaps(finding, changes[file])):
@@ -139,7 +148,7 @@ def affected_services(files: list[str], policy: dict) -> list[str]:
 
 def slim(finding: dict, policy: dict) -> dict:
     """Campos mínimos del enunciado (4.3, req. 7); sin fragmentos de código."""
-    file = str(finding.get("file", ""))
+    file = repo_path(finding)
     return {
         "id": finding.get("id"),
         "fingerprint": finding.get("fingerprint"),
