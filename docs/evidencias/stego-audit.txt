@@ -1,0 +1,21 @@
+2026-11-04T07:34:32Z|authz_unavailable|53abf0d9-8c0d-40a8-81ca-85dbfcd07c65||action=steganography.analyze jti=63e12d13-c49b-4035-aae7-ad5c508a45bf
+2026-11-04T07:35:52Z|authz_unavailable|53abf0d9-8c0d-40a8-81ca-85dbfcd07c65||action=steganography.analyze jti=08f44f4d-8670-4a57-a0eb-e768ab419090
+2026-11-04T07:38:58Z|token_invalid|||missing
+2026-11-04T07:38:58Z|token_invalid|||invalid
+2026-11-04T07:38:58Z|token_invalid|||invalid
+2026-11-04T07:38:58Z|token_invalid|||invalid
+2026-11-04T07:38:58Z|token_invalid|||missing
+2026-11-04T07:38:58Z|authz_denied|7c4c5906-7383-4833-8b4c-de55d0c861de||action=steganography.analyze jti=b974c3d1-1943-4e59-a0a5-b7b9056a27d8 reason=no_active_role_grants_permission
+2026-11-04T07:38:58Z|analysis_completed|53abf0d9-8c0d-40a8-81ca-85dbfcd07c65|8e386938-2fb1-46c4-8d38-cb1ab3c7afba|status=sin_indicios action=None
+2026-11-04T07:38:58Z|analysis_completed|53abf0d9-8c0d-40a8-81ca-85dbfcd07c65|e417cff8-6089-45c6-a401-6c7d7f22af50|status=sin_indicios action=None
+2026-11-04T07:38:58Z|analysis_completed|53abf0d9-8c0d-40a8-81ca-85dbfcd07c65|bf726587-fbed-4eae-8ba4-8fc0a3782d22|status=sospechoso action=cuarentena
+2026-11-04T07:38:59Z|analysis_completed|53abf0d9-8c0d-40a8-81ca-85dbfcd07c65|1e3d523c-e24e-4439-a66c-9ae8c2ae02d3|status=sospechoso action=cuarentena
+2026-11-04T07:38:59Z|analysis_rejected|53abf0d9-8c0d-40a8-81ca-85dbfcd07c65||unsupported_format
+2026-11-04T07:38:59Z|analysis_rejected|53abf0d9-8c0d-40a8-81ca-85dbfcd07c65|a98b78b2-5369-4bc2-8145-db981fa596e0|invalid_image
+2026-11-04T07:38:59Z|analysis_rejected|53abf0d9-8c0d-40a8-81ca-85dbfcd07c65||too_large
+2026-11-04T07:38:59Z|result_read|53abf0d9-8c0d-40a8-81ca-85dbfcd07c65|1e3d523c-e24e-4439-a66c-9ae8c2ae02d3|owner
+2026-11-04T07:38:59Z|result_not_found|261082f2-8a64-43e5-a597-2afb4428feb6|1e3d523c-e24e-4439-a66c-9ae8c2ae02d3|not_owner
+2026-11-04T07:38:59Z|authz_denied|7c4c5906-7383-4833-8b4c-de55d0c861de||action=steganography.results.read jti=b974c3d1-1943-4e59-a0a5-b7b9056a27d8 reason=no_active_role_grants_permission
+2026-11-04T07:38:59Z|result_read|1376575c-bdeb-4568-a739-3a3bdc20fe63|1e3d523c-e24e-4439-a66c-9ae8c2ae02d3|read_any
+2026-11-04T07:38:59Z|analysis_completed|261082f2-8a64-43e5-a597-2afb4428feb6|2d2f59a6-d6c8-438b-b344-c94a5ad1bf8a|status=sin_indicios action=None
+2026-11-04T07:38:59Z|authz_denied|261082f2-8a64-43e5-a597-2afb4428feb6||action=steganography.analyze jti=f7fa1c39-ccf4-40b7-ae69-fe92677b8dc5 reason=no_active_role_grants_permission

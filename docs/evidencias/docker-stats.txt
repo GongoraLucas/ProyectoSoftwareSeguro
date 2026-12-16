@@ -1,0 +1,10 @@
+# docker stats --no-stream $(docker compose ps -q) · 2026-11-04T02:34:56-05:00
+NAME                             CPU %     MEM USAGE / LIMIT   MEM %     PIDS
+secure-chat-backend-auth-1       0.01%     51.96MiB / 256MiB   20.30%    11
+secure-chat-backend-postgres-1   0.00%     13.41MiB / 256MiB   5.24%     6
+secure-chat-backend-stego-1      0.18%     92.84MiB / 512MiB   18.13%    20
+
+# Límites efectivos (docker inspect: NanoCpus, Memory en bytes)
+/secure-chat-backend-auth-1 cpus=500000000 mem=268435456 read_only=true user=node security_opt=[no-new-privileges:true]
+/secure-chat-backend-postgres-1 cpus=500000000 mem=268435456 read_only=false user= security_opt=[no-new-privileges:true]
+/secure-chat-backend-stego-1 cpus=1000000000 mem=536870912 read_only=true user=app security_opt=[no-new-privileges:true]

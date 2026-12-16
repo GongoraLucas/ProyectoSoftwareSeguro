@@ -1,0 +1,297 @@
+newman
+
+Backend V1 · Salas de Chat Seguras
+
+❏ 00 Setup
+↳ Login admin
+  POST http://localhost:3000/api/auth/login [200 OK, 897B, 847ms]
+  ✓  HTTP 200
+  ✓  Devuelve access_token Bearer
+
+↳ Listar roles (guardar ids)
+  GET http://localhost:3000/api/roles [200 OK, 639B, 46ms]
+  ✓  HTTP 200
+  ✓  Existe el rol ADMIN
+  ✓  Existe el rol ANALYST
+  ✓  Existe el rol USER
+
+↳ Crear usuario ana
+  POST http://localhost:3000/api/users [409 Conflict, 297B, 770ms]
+  ✓  201 creado o 409 si ya existía (re-ejecución)
+
+↳ Crear usuario beto
+  POST http://localhost:3000/api/users [409 Conflict, 297B, 790ms]
+  ✓  201 creado o 409 si ya existía (re-ejecución)
+
+↳ Crear usuario carla
+  POST http://localhost:3000/api/users [409 Conflict, 297B, 765ms]
+  ✓  201 creado o 409 si ya existía (re-ejecución)
+
+↳ Listar usuarios (guardar ids)
+  GET http://localhost:3000/api/users [200 OK, 1.16kB, 28ms]
+  ✓  HTTP 200
+  ✓  Existe ana
+  ✓  Existe beto
+  ✓  Existe carla
+  ✓  Ninguna respuesta expone password_hash
+
+❏ T05 Relación N:M
+↳ ana ← ANALYST
+  POST http://localhost:3000/api/user-roles [201 Created, 425B, 39ms]
+  ✓  201 asignado o 409 si ya existía
+
+↳ ana ← USER (segundo rol)
+  POST http://localhost:3000/api/user-roles [201 Created, 425B, 17ms]
+  ✓  201 asignado o 409 si ya existía
+
+↳ beto ← ANALYST (mismo rol, otro usuario)
+  POST http://localhost:3000/api/user-roles [201 Created, 425B, 30ms]
+  ✓  201 asignado o 409 si ya existía
+
+↳ carla ← USER
+  POST http://localhost:3000/api/user-roles [201 Created, 425B, 25ms]
+  ✓  201 asignado o 409 si ya existía
+
+↳ Verificar N:M en GET /api/users
+  GET http://localhost:3000/api/users [200 OK, 1.64kB, 20ms]
+  ✓  HTTP 200
+  ✓  ana tiene DOS roles: ANALYST y USER
+  ✓  El rol ANALYST está asignado a DOS usuarios (ana y beto)
+  ✓  Se obtiene el assignment_id de beto→ANALYST
+
+❏ T06 Asignación duplicada
+↳ Repetir ana ← ANALYST
+  POST http://localhost:3000/api/user-roles [409 Conflict, 299B, 23ms]
+  ✓  409 Conflict: UNIQUE(user_id, role_id)
+
+❏ T02 Autenticación
+↳ Login ana (válido)
+  POST http://localhost:3000/api/auth/login [200 OK, 897B, 890ms]
+  ✓  HTTP 200
+  ✓  Devuelve access_token Bearer
+  ✓  JWT con 3 segmentos
+  ┌
+  │ `Using "CryptoJS" is deprecated. Use "require('crypto-
+  │ js')" instead.`
+  └
+  ✓  Cabecera alg = RS256
+  ✓  Claims sub, iss, aud, jti, iat, exp presentes
+  ✓  exp - iat <= 900 s (15 min)
+  ✓  El token NO trae roles ni permisos
+
+↳ Login ana (contraseña incorrecta)
+  POST http://localhost:3000/api/auth/login [401 Unauthorized, 299B, 761ms]
+  ✓  HTTP 401
+  ✓  No incluye token
+
+↳ Login usuario inexistente (mismo mensaje)
+  POST http://localhost:3000/api/auth/login [401 Unauthorized, 299B, 773ms]
+  ✓  HTTP 401
+
+↳ Login beto
+  POST http://localhost:3000/api/auth/login [200 OK, 897B, 754ms]
+  ✓  HTTP 200
+  ✓  Devuelve access_token Bearer
+
+↳ Login carla
+  POST http://localhost:3000/api/auth/login [200 OK, 897B, 712ms]
+  ✓  HTTP 200
+  ✓  Devuelve access_token Bearer
+
+↳ Perfil ana
+  GET http://localhost:3000/api/auth/profile [200 OK, 368B, 41ms]
+  ✓  HTTP 200
+  ✓  Roles vigentes de ana
+
+❏ T03 Token ausente o inválido → 401
+↳ Analizar sin Authorization
+  POST http://localhost:8000/api/steganography/analyze (node:415771) [DEP0044] DeprecationWarning: The `util.isArray` API is deprecated. Please use `Array.isArray()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[401 Unauthorized, 188B, 23ms]
+  ✓  HTTP 401
+
+↳ Analizar con token basura
+  POST http://localhost:8000/api/steganography/analyze [401 Unauthorized, 188B, 12ms]
+  ✓  HTTP 401
+
+↳ Analizar con payload manipulado
+  ┌
+  │ `Using "CryptoJS" is deprecated. Use "require('crypto-
+  │ js')" instead.`
+  └
+  POST http://localhost:8000/api/steganography/analyze [401 Unauthorized, 188B, 12ms]
+  ✓  HTTP 401
+
+↳ Analizar con alg:none
+  ┌
+  │ `Using "CryptoJS" is deprecated. Use "require('crypto-
+  │ js')" instead.`
+  └
+  POST http://localhost:8000/api/steganography/analyze [401 Unauthorized, 188B, 11ms]
+  ✓  HTTP 401
+
+↳ Analizar con token vencido
+  POST http://localhost:8000/api/steganography/analyze [401 Unauthorized, 188B, 11ms]
+  ✓  HTTP 401
+
+↳ AUTH: listar usuarios sin token
+  GET http://localhost:3000/api/users [401 Unauthorized, 290B, 4ms]
+  ✓  HTTP 401
+
+❏ T04 Autenticado sin privilegio → 403
+↳ carla (USER) intenta analizar
+  POST http://localhost:8000/api/steganography/analyze [403 Forbidden, 161B, 42ms]
+  ✓  HTTP 403
+
+↳ carla (USER) intenta listar usuarios en AUTH
+  GET http://localhost:3000/api/users [403 Forbidden, 289B, 10ms]
+  ✓  HTTP 403
+
+❏ T09 Análisis LSB
+↳ ana analiza clean_noise.png
+  POST http://localhost:8000/api/steganography/analyze [200 OK, 1.24kB, 144ms]
+  ✓  HTTP 200
+  ✓  Registro completo del análisis
+  ┌
+  │ 'ana analiza clean_noise.png', '{"status":"sin_indicio
+  │ s","action":null,"indicators":{"p_values":{"R":[0,0,0,
+  │ 0,0,0,0,0,0,0],"G":[0,0,0,0,0,0,0,0,0,0],"B":[0,0,0,0,
+  │ 0,0,0,0,0,0]},"portions":[10,20,30,40,50,60,70,80,90,1
+  │ 00],"p_value_first_max":0,"p_value_max":0,"embedding_e
+  │ stimate":0,"threshold":0.95,"width":512,"height":512}}
+  │ '
+  └
+  ✓  Imagen limpia: sin_indicios o no_concluyente
+  ✓  El user_id es el del token (no del cliente)
+
+↳ ana analiza clean_gradient.png (informativo)
+  POST http://localhost:8000/api/steganography/analyze [200 OK, 1.25kB, 108ms]
+  ✓  HTTP 200
+  ✓  Registro completo del análisis
+  ┌
+  │ 'ana analiza clean_gradient.png (informativo)', '{"sta
+  │ tus":"sin_indicios","action":null,"indicators":{"p_val
+  │ ues":{"R":[0,0,0,0,0,0,0,0,0,0],"G":[0,0,0,0,0,0,0,0,0
+  │ ,0],"B":[0,0,0,0,0,0,0,0,0,0]},"portions":[10,20,30,40
+  │ ,50,60,70,80,90,100],"p_value_first_max":0,"p_value_ma
+  │ x":0,"embedding_estimate":0,"threshold":0.95,"width":5
+  │ 12,"height":512}}'
+  └
+
+↳ ana analiza stego_lsb_50.png (informativo)
+  POST http://localhost:8000/api/steganography/analyze [200 OK, 1.34kB, 114ms]
+  ✓  HTTP 200
+  ✓  Registro completo del análisis
+  ┌
+  │ 'ana analiza stego_lsb_50.png (informativo)', '{"statu
+  │ s":"sospechoso","action":"cuarentena","indicators":{"p
+  │ _values":{"R":[0.999619,0.999672,0.999805,0.999988,0.9
+  │ 99997,0,0,0,0,0],"G":[0.999999,0.999999,0.999998,0.999
+  │ 995,0.999978,0,0,0,0,0],"B":[0.999036,0.999703,0.99980
+  │ 4,0.999955,0.999685,0,0,0,0,0]},"portions":[10,20,30,4
+  │ 0,50,60,70,80,90,100],"p_value_first_max":0.999999,"p_
+  │ value_max":0.999999,"embedding_estimate":50,"threshold
+  │ ":0.95,"width":512,"height":512}}'
+  └
+
+↳ ana analiza stego_lsb_full.png
+  POST http://localhost:8000/api/steganography/analyze [200 OK, 1.34kB, 72ms]
+  ✓  HTTP 200
+  ✓  Registro completo del análisis
+  ┌
+  │ 'ana analiza stego_lsb_full.png', '{"status":"sospecho
+  │ so","action":"cuarentena","indicators":{"p_values":{"R
+  │ ":[0.999967,0.999999,0.999997,0.999966,0.999632,0.9994
+  │ 72,0.999729,0.999901,0.999939,0.999992],"G":[0.999973,
+  │ 0.999971,0.99991,0.999999,1,1,1,1,1,1],"B":[0.999957,0
+  │ .999993,1,1,1,1,1,0.999999,1,1]},"portions":[10,20,30,
+  │ 40,50,60,70,80,90,100],"p_value_first_max":0.999973,"p
+  │ _value_max":1,"embedding_estimate":100,"threshold":0.9
+  │ 5,"width":512,"height":512}}'
+  └
+  ✓  Muestra con carga: sospechoso → cuarentena
+
+❏ T10 Archivos inválidos
+↳ fake.png (texto con extensión .png)
+  POST http://localhost:8000/api/steganography/analyze [415 Unsupported Media Type, 177B, 53ms]
+  ✓  HTTP 415
+
+↳ corrupt.png (PNG truncado)
+  POST http://localhost:8000/api/steganography/analyze [422 Unprocessable Entity, 183B, 58ms]
+  ✓  HTTP 422
+
+↳ too_big.png (> 5 MiB)
+  POST http://localhost:8000/api/steganography/analyze [413 Request Entity Too Large, 184B, 43ms]
+  ✓  HTTP 413
+
+❏ T11 Propiedad de resultados
+↳ ana consulta su análisis
+  GET http://localhost:8000/api/steganography/results/1e3d523c-e24e-4439-a66c-9ae8c2ae02d3 [200 OK, 1.34kB, 43ms]
+  ✓  HTTP 200
+
+↳ beto (ANALYST) consulta el análisis de ana
+  GET http://localhost:8000/api/steganography/results/1e3d523c-e24e-4439-a66c-9ae8c2ae02d3 [404 Not Found, 168B, 60ms]
+  ✓  404: no revela la existencia del recurso ajeno
+
+↳ carla (USER) consulta el análisis de ana
+  GET http://localhost:8000/api/steganography/results/1e3d523c-e24e-4439-a66c-9ae8c2ae02d3 [403 Forbidden, 161B, 58ms]
+  ✓  HTTP 403
+
+↳ admin consulta el análisis de ana (read_any)
+  GET http://localhost:8000/api/steganography/results/1e3d523c-e24e-4439-a66c-9ae8c2ae02d3 [200 OK, 1.34kB, 53ms]
+  ✓  HTTP 200
+
+❏ T07 Revocación con JWT vigente
+↳ beto analiza (rol vigente)
+  POST http://localhost:8000/api/steganography/analyze [200 OK, 1.24kB, 104ms]
+  ✓  HTTP 200
+
+↳ admin retira ANALYST a beto
+  DELETE http://localhost:3000/api/user-roles/a4e4f0f4-4d4c-41a1-bebe-cae5bcda3d7b [204 No Content, 134B, 25ms]
+  ✓  HTTP 204
+
+↳ beto analiza con el MISMO token
+  POST http://localhost:8000/api/steganography/analyze [403 Forbidden, 161B, 34ms]
+  ✓  403: el permiso revocado se aplica aunque el JWT siga vigente
+
+↳ Restaurar beto ← ANALYST (para re-ejecutar)
+  POST http://localhost:3000/api/user-roles [201 Created, 425B, 29ms]
+  ✓  HTTP 201
+
+❏ Logout
+↳ carla cierra sesión
+  POST http://localhost:3000/api/auth/logout [204 No Content, 134B, 16ms]
+  ✓  HTTP 204
+
+↳ carla reutiliza el token tras logout
+  GET http://localhost:3000/api/auth/profile [401 Unauthorized, 290B, 7ms]
+  ✓  401: jti revocado
+
+❏ T12 Bitácoras
+↳ Health AUTH
+  GET http://localhost:3000/health [200 OK, 249B, 4ms]
+  ✓  HTTP 200
+
+↳ Health STEGO
+  GET http://localhost:8000/health [200 OK, 140B, 3ms]
+  ✓  HTTP 200
+
+┌─────────────────────────┬────────────────────┬───────────────────┐
+│                         │           executed │            failed │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│              iterations │                  1 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│                requests │                 45 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│            test-scripts │                 45 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│      prerequest-scripts │                  3 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│              assertions │                 73 │                 0 │
+├─────────────────────────┴────────────────────┴───────────────────┤
+│ total run duration: 9.5s                                         │
+├──────────────────────────────────────────────────────────────────┤
+│ total data received: 15.49kB (approx)                            │
+├──────────────────────────────────────────────────────────────────┤
+│ average response time: 188ms [min: 3ms, max: 890ms, s.d.: 300ms] │
+└──────────────────────────────────────────────────────────────────┘

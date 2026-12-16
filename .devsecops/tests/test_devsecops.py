@@ -16,7 +16,7 @@ POLICY = json.loads((Path(__file__).resolve().parents[1] / "policy.json").read_t
 
 
 def finding(**kw):
-    base = {"id": "JLS-001", "file": "apps/orders/src/a.ts", "line": 10, "end_line": 12, "severity": "ALTA",
+    base = {"id": "JLS-001", "file": "auth-service/src/a.ts", "line": 10, "end_line": 12, "severity": "ALTA",
             "confidence": 0.95, "status": "REQUIERE_VERIFICACION", "owasp2025": ["A05:2025"], "api2023": [],
             "evidence": {"signals": [{"name": "sql_concat"}]}, "description": "d", "recommendation": "r"}
     base.update(kw)
@@ -44,17 +44,17 @@ class Policy(unittest.TestCase):
             finding(line=10, end_line=12),
             finding(id="2", line=50, end_line=60),
             finding(id="3", file="tools/x.py"),
-            finding(id="4", file="apps/users/src/b.ts"),
+            finding(id="4", file="stego-service/app/b.py"),
         ]}
-        changes = {"apps/orders/src/a.ts": [(11, 11)], "tools/x.py": [(1, 99)]}
+        changes = {"auth-service/src/a.ts": [(11, 11)], "tools/x.py": [(1, 99)]}
         in_scope, blocking = scan_diff.evaluate(report, POLICY, "diff", changes)
         self.assertEqual([f["id"] for f in blocking], ["JLS-001"])
         _, full = scan_diff.evaluate(report, POLICY, "full", {})
         self.assertEqual(len(full), 3)  # tools/ excluido
 
     def test_services(self):
-        self.assertEqual(scan_diff.affected_services(["apps/users/a.ts", "README.md", "libs/common/src/x.ts"], POLICY),
-                         ["(raíz)", "common (compartido: users, products, orders)", "users"])
+        self.assertEqual(scan_diff.affected_services(["stego-service/app/a.py", "README.md", "auth-service/src/x.ts"], POLICY),
+                         ["(raíz)", "auth", "stego"])
 
 
 class Flow(unittest.TestCase):
@@ -70,13 +70,13 @@ class Flow(unittest.TestCase):
     def test_integrity(self):
         self.assertTrue(check_flow.integrity_errors([".github/workflows/a.yml"], "intruso", POLICY))
         self.assertFalse(check_flow.integrity_errors([".github/workflows/a.yml"], "GongoraLucas", POLICY))
-        self.assertFalse(check_flow.integrity_errors(["apps/users/a.ts"], "intruso", POLICY))
+        self.assertFalse(check_flow.integrity_errors(["auth-service/src/a.ts"], "intruso", POLICY))
 
 
 class Slack(unittest.TestCase):
     RESULT = {"resultado": "RECHAZADO", "microservicios_afectados": ["orders"], "por_severidad": {"ALTA": 1},
               "hallazgos_bloqueantes": [{"severidad": "ALTA", "owasp_top10_2025": ["A05:2025"], "owasp_api_2023": [],
-                                         "archivo": "apps/orders/<@U123>.ts", "linea": 3, "confianza": 0.9}]}
+                                         "archivo": "auth-service/<@U123>.ts", "linea": 3, "confianza": 0.9}]}
     CTX = {"repo": "o/r", "actor": "dev1", "pr": "25", "sha": "a8c42f1", "source": "feature/login",
            "target": "dev", "run_url": "https://github.com/o/r/actions/runs/1"}
 

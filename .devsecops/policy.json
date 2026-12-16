@@ -21,14 +21,11 @@
   },
   "scan": {
     "standards": "owasp2025,api2023",
-    "exclude_paths": [".github/", ".devsecops/", "tools/", "docs/", "postman/", "db/", "README.md", "DESPLIEGUE.md"]
+    "exclude_paths": [".github/", ".devsecops/", "tools/", "docs/", "postman/", "samples/", "README.md", "GUIA-DE-ESTUDIO.md"]
   },
   "services": {
-    "apps/users/": "users",
-    "apps/products/": "products",
-    "apps/orders/": "orders",
-    "gateway/": "gateway",
-    "libs/common/": "common (compartido: users, products, orders)"
+    "auth-service/": "auth",
+    "stego-service/": "stego"
   },
   "protected_paths": [".github/", ".devsecops/", "tools/jlscan/"],
   "pipeline_maintainers": ["GongoraLucas","JoseLeitonAdmin"]
