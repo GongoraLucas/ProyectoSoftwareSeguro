@@ -10,3 +10,20 @@ reportes-final/
 __pycache__/
 *.egg-info/
 .pytest_cache/
+
+# Secretos y material criptográfico
+keys/
+**/.env
+!.env.example
+!**/.env.example
+
+# Datos locales
+data/
+docs/evidencias/newman.json
+samples/too_big.png
+
+# Node / Python
+dist/
+*.tsbuildinfo
+.venv/
+*.pyc

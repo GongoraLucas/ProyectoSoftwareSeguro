@@ -1,0 +1,396 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "STEGO \u00b7 Secure Chat",
+        "description": "An\u00e1lisis estad\u00edstico LSB (chi-cuadrado) de im\u00e1genes PNG/BMP. Deny by default: cada petici\u00f3n protegida exige JWT RS256 v\u00e1lido y una decisi\u00f3n afirmativa de AUTH. Errores: `{\"detail\": \"...\"}`. El resultado `sospechoso` es un indicio, no una prueba.",
+        "version": "1.0.0"
+    },
+    "paths": {
+        "/health": {
+            "get": {
+                "tags": [
+                    "health"
+                ],
+                "summary": "Estado del servicio",
+                "operationId": "health_health_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    },
+                                    "type": "object",
+                                    "title": "Response Health Health Get"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/steganography/analyze": {
+            "post": {
+                "tags": [
+                    "steganography"
+                ],
+                "summary": "Analizar una imagen PNG/BMP en busca de LSB",
+                "description": "Requiere Bearer JWT y el permiso `steganography.analyze` (AUTH lo decide en cada petici\u00f3n). Orden: 401 \u2192 503/403 \u2192 413 \u2192 415 \u2192 422. Sin decisi\u00f3n verificable de AUTH el archivo no se lee.",
+                "operationId": "analyze_image_api_steganography_analyze_post",
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "description": "Imagen PNG o BMP"
+                                    }
+                                },
+                                "type": "object",
+                                "required": [
+                                    "file"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "An\u00e1lisis completado y registrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AnalysisResult"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Multipart mal formado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "detail": "Solicitud inv\u00e1lida"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Sin token, token inv\u00e1lido, manipulado o vencido (`WWW-Authenticate: Bearer`)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "detail": "No autenticado"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AUTH deniega la acci\u00f3n al usuario (RBAC vigente en BD)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "detail": "Permiso denegado"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "Archivo mayor que `MAX_UPLOAD_BYTES` (5 MiB por defecto)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "detail": "Archivo demasiado grande"
+                                }
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "Extensi\u00f3n, firma (magic bytes) o Content-Type no admitidos o incoherentes; solo PNG y BMP",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "detail": "Formato no admitido"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Imagen corrupta o que excede `MAX_PIXELS` (se registra como `error`/`rechazo`)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "detail": "Imagen corrupta o inv\u00e1lida"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "AUTH no responde o su respuesta no es v\u00e1lida: deny by default, el archivo no se procesa",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "detail": "Servicio de autorizaci\u00f3n no disponible"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "HTTPBearer": []
+                    }
+                ]
+            }
+        },
+        "/api/steganography/results/{analysis_id}": {
+            "get": {
+                "tags": [
+                    "steganography"
+                ],
+                "summary": "Consultar un an\u00e1lisis",
+                "description": "Due\u00f1o con read_own o cualquiera con read_any. Ajeno, inexistente o id inv\u00e1lido \u2192 el mismo 404\n(\u00a711: no revela si el an\u00e1lisis existe). El due\u00f1o sale de `sub`, nunca del cliente.",
+                "operationId": "get_result_api_steganography_results__analysis_id__get",
+                "security": [
+                    {
+                        "HTTPBearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "analysis_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "title": "Analysis Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "An\u00e1lisis del due\u00f1o (`read_own`) o cualquiera con `read_any`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AnalysisResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Sin token, token inv\u00e1lido, manipulado o vencido (`WWW-Authenticate: Bearer`)",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "detail": "No autenticado"
+                                },
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AUTH deniega la acci\u00f3n al usuario (RBAC vigente en BD)",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "detail": "Permiso denegado"
+                                },
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Id inv\u00e1lido, inexistente o ajeno sin `read_any`: mismo mensaje en los tres casos para no revelar existencia",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "detail": "An\u00e1lisis no encontrado"
+                                },
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "AUTH no responde o su respuesta no es v\u00e1lida: deny by default, el archivo no se procesa",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "detail": "Servicio de autorizaci\u00f3n no disponible"
+                                },
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "AnalysisResult": {
+                "properties": {
+                    "analysis_id": {
+                        "type": "string",
+                        "title": "Analysis Id",
+                        "description": "UUID del an\u00e1lisis",
+                        "examples": [
+                            "3f2b8c1e-5a47-4d0e-9c1f-2b7a6d4e8f90"
+                        ]
+                    },
+                    "user_id": {
+                        "type": "string",
+                        "title": "User Id",
+                        "description": "UUID del due\u00f1o; sale del `sub` del JWT, nunca del cliente"
+                    },
+                    "filename": {
+                        "type": "string",
+                        "title": "Filename",
+                        "description": "Nombre saneado, solo para mostrar (nunca se usa como ruta)",
+                        "examples": [
+                            "muestra.png"
+                        ]
+                    },
+                    "sha256": {
+                        "type": "string",
+                        "title": "Sha256",
+                        "description": "SHA-256 hexadecimal del archivo recibido"
+                    },
+                    "technique": {
+                        "type": "string",
+                        "title": "Technique",
+                        "examples": [
+                            "lsb_chi_square"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "sin_indicios",
+                            "sospechoso",
+                            "no_concluyente",
+                            "error"
+                        ],
+                        "title": "Status",
+                        "description": "`sospechoso` es un indicio, no una prueba"
+                    },
+                    "indicators": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "title": "Indicators",
+                        "description": "p_values, portions, p_value_first_max, p_value_max, embedding_estimate, threshold, width, height. Vac\u00edo si el an\u00e1lisis termin\u00f3 en `error`.",
+                        "examples": [
+                            {
+                                "p_value_max": 0.98,
+                                "threshold": 0.95
+                            }
+                        ]
+                    },
+                    "action": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "enum": [
+                                    "rechazo",
+                                    "cuarentena",
+                                    "advertencia"
+                                ]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Action",
+                        "description": "Pol\u00edtica aplicada; `null` cuando no hay indicios"
+                    },
+                    "limitations": {
+                        "type": "string",
+                        "title": "Limitations",
+                        "examples": [
+                            "Resultado indicativo, no concluyente"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "title": "Created At",
+                        "description": "Instante UTC ISO 8601",
+                        "examples": [
+                            "2026-11-04T15:30:00Z"
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "analysis_id",
+                    "user_id",
+                    "filename",
+                    "sha256",
+                    "technique",
+                    "status",
+                    "indicators",
+                    "action",
+                    "limitations",
+                    "created_at"
+                ],
+                "title": "AnalysisResult"
+            },
+            "ErrorResponse": {
+                "properties": {
+                    "detail": {
+                        "type": "string",
+                        "title": "Detail",
+                        "examples": [
+                            "Permiso denegado"
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "detail"
+                ],
+                "title": "ErrorResponse",
+                "description": "Formato de error de STEGO (\u00a711): nunca incluye trazas ni detalles internos."
+            }
+        },
+        "securitySchemes": {
+            "HTTPBearer": {
+                "type": "http",
+                "scheme": "bearer"
+            }
+        }
+    }
+}

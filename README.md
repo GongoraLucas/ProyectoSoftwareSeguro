@@ -1,74 +1,92 @@
-# SecureShop · Pipeline DevSecOps con minería de datos
+# Backend V1 · Salas de Chat Seguras
 
-Proyecto de microservicios (**Usuarios, Productos, Órdenes** + API Gateway nginx + PostgreSQL) con un pipeline **DevSecOps** en GitHub Actions que analiza cada Pull Request con el modelo de minería de datos **JLScan** (metodología SEMMA, OWASP Top 10:2025 y OWASP API Security Top 10:2023), bloquea el merge ante vulnerabilidades y avisa por **Slack**.
+Proyecto Integrador del Primer Parcial · Desarrollo de Software Seguro · ESPE.
 
-**Tecnologías:** NestJS 11 · TypeScript · PostgreSQL 16 · TypeORM · nginx · Docker Compose · Jest · GitHub Actions · Python 3.11 (JLScan) · Slack Bot API (`chat.postMessage`).
+Dos microservicios REST independientes:
 
-| Documento | Contenido |
-| --- | --- |
-| [`docs/DEVSECOPS.md`](docs/DEVSECOPS.md) | **Guía del pipeline**: arquitectura, política de bloqueo, configuración (Slack, ramas), escenarios E01–E12 con comandos, evidencias. |
-| [`DESPLIEGUE.md`](DESPLIEGUE.md) | Instalación y ejecución de los microservicios (Docker Compose, seeds, pruebas). |
-| [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | **Diagrama de arquitectura** de la solución DevSecOps (componentes, flujo de ramas, pipeline y notificaciones). |
-| [`docs/STRIDE.md`](docs/STRIDE.md) | Modelado de amenazas STRIDE (21 amenazas). |
+- **AUTH** (`auth-service/`, NestJS + PostgreSQL): usuarios, roles N:M, login con argon2id, JWT RS256 y autorización RBAC vigente.
+- **STEGO** (`stego-service/`, FastAPI + SQLite): validación de imágenes PNG/BMP y detección de esteganografía LSB por chi-cuadrado, solo tras una decisión de autorización de AUTH.
 
-## Arquitectura
+## Requisitos
 
-```mermaid
-flowchart LR
-  Dev[Desarrollador] -- commit / push --> F[feature/*]
-  F -- PR --> D[dev]
-  D -- PR --> T[test]
-  T -- PR --> M[main]
-  F -. bloqueado .-> T
-  F -. bloqueado .-> M
-  D -. bloqueado .-> M
-  PR[Pull Request] --> GA[GitHub Actions<br/>DevSecOps Pipeline]
-  GA --> V{Validar ramas}
-  V -- no --> B[Merge bloqueado]
-  V -- si --> J[JLScan: git diff + modelo]
-  J --> R[(Reporte JSON/HTML<br/>artefacto)]
-  J -- hallazgos / error --> B
-  J -- hallazgos / error --> W[workflow_run: Notificar a Slack]
-  W -- HTTPS chat.postMessage --> S[Canal de Slack]
-  J -- ok --> P[Compilar + pruebas unitarias / integración / API / auth]
-  P -- ok --> OK[Merge habilitado]
-  P -- falla --> B
-```
+- Docker y Docker Compose v2
+- `openssl` (para generar las claves)
+- Python 3.12 (solo para generar muestras y ejecutar tests de STEGO fuera de Docker)
+- Node.js 22 + `npx` (solo para tests de AUTH y newman fuera de Docker)
 
-Flujo obligatorio: `feature/* → dev → test → main`. Cualquier otra combinación se bloquea.
-
-## Instalación y ejecución local
+## Puesta en marcha
 
 ```bash
-# Microservicios (ver DESPLIEGUE.md para el detalle)
-cp .env.example .env
-docker compose up -d --build --wait && ./scripts/seed.sh
-docker compose --profile test run --rm tests          # pruebas e2e
+git clone <URL_DEL_REPO> && cd <repo>
 
-# Pruebas unitarias y build
-npm ci && npm run build && npm test
+# 1. Claves RSA (quedan en keys/, ignorado por git)
+./scripts/gen-keys.sh
 
-# Modelo de minería de datos (Python 3.11)
-python3.11 -m venv .venv && source .venv/bin/activate
-pip install ./tools/jlscan
-jlscan scan . --standards owasp2025,api2023 --format json,html --output ./reportes
+# 2. Variables de entorno
+cp .env.example               .env                 # DB_USER, DB_NAME, DB_PASSWORD (postgres y AUTH)
+cp auth-service/.env.example  auth-service/.env
+cp stego-service/.env.example stego-service/.env
+#    Editar: DB_PASSWORD en .env (raíz); ADMIN_PASSWORD en auth-service/.env;
+#    el MISMO SERVICE_TOKEN en auth-service/.env y stego-service/.env
+#    (generar con: openssl rand -hex 32)
 
-# Control diferencial tal como lo ejecuta el pipeline (cambios de la rama actual contra dev)
-python3 .devsecops/scan_diff.py --scope diff --base origin/dev --head HEAD --output reportes
-echo $?     # 0 = sin bloqueantes · 1 = vulnerabilidades · 2 = el modelo falló
+# 3. Levantar
+docker compose up -d --build
+docker compose ps
+
+# 4. Migraciones y seed de AUTH
+docker compose exec auth npm run migration:run
+docker compose exec auth npm run seed      # idempotente: roles, permisos §5 y admin desde env
+
+# 5. Muestras de imágenes (necesita numpy/Pillow: usa el venv de STEGO,
+#    p. ej. `python3.12 -m venv stego-service/.venv && stego-service/.venv/bin/pip install -r stego-service/requirements.txt`)
+stego-service/.venv/bin/python scripts/make_samples.py
 ```
 
-## Configuración del pipeline (resumen)
+| Servicio | URL | Documentación |
+|---|---|---|
+| AUTH | http://localhost:3000 | http://localhost:3000/api/docs |
+| STEGO | http://localhost:8000 | http://localhost:8000/docs |
 
-1. Crear la app de Slack (scope `chat:write`) y guardar las credenciales como secretos: `gh secret set SLACK_BOT_TOKEN` y `gh secret set SLACK_CHANNEL_ID`.
-2. Subir `main`, crear `dev` y `test` desde `main`.
-3. Activar la protección de ramas: `./scripts/setup-branch-protection.sh`.
+## Pruebas
 
-Los pasos detallados, la política de bloqueo y los escenarios de validación están en [`docs/DEVSECOPS.md`](docs/DEVSECOPS.md).
+```bash
+./scripts/test-db.sh up   # Postgres desechable en 127.0.0.1:5433 para las e2e de AUTH
+cd auth-service  && npm ci && npm run test && npm run test:e2e
+cd stego-service && python -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt && pytest -q
+npx newman run postman/backend-v1.postman_collection.json -e postman/local.postman_environment.json --working-dir .
+```
 
-## Integrantes
+Postman: importar `postman/backend-v1.postman_collection.json`, `postman/backend-v1-manual.postman_collection.json` y `postman/local.postman_environment.json`, y poner en `admin_password` el valor de `ADMIN_PASSWORD`.
 
-| Integrante | Aportes |
-| --- | --- |
-| Lucas Góngora | Usuarios y Productos, esquemas y seeds, Docker Compose, CI/CD DevSecOps |
-| Jose Leiton | Modelado de amenazas STRIDE y alcance Órdenes (Dockerfile, compose.yaml) |
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [01 Arquitectura](docs/01-arquitectura.md) | Componentes, límites de confianza, despliegue y recursos |
+| [02 Modelo de datos](docs/02-modelo-datos.md) | ER y relación N:M |
+| [03 Seguridad JWT y RBAC](docs/03-seguridad-jwt-rbac.md) | JWT, roles vigentes, matriz de roles, servicio a servicio |
+| [04 APIs](docs/04-api.md) | Endpoints, ejemplos, OpenAPI |
+| [05 Detector](docs/05-detector-esteganografia.md) | Chi-cuadrado, parámetros, resultados y limitaciones |
+| [06 Matriz de riesgos](docs/06-matriz-riesgos.md) | Activos, amenazas, controles, ZT/SbD/SL, ISO 27001/27034 |
+| [07 Pruebas](docs/07-pruebas-evidencias.md) | Trazabilidad T01–T12 y evidencias |
+| [08 Sustentación](docs/08-guia-sustentacion.md) | Guion de la demo y preguntas frecuentes |
+
+Diagramas en PlantUML: `docs/diagrams/*.puml` → `./scripts/render-diagrams.sh`.
+Exportar la documentación a DOCX o PDF (opcional): `./scripts/export-docs.sh`.
+
+## Estructura
+
+```
+auth-service/     NestJS · AUTH
+stego-service/    FastAPI · STEGO
+docs/             documentación, diagramas PlantUML, OpenAPI exportada, evidencias
+postman/          colecciones y entorno
+samples/          imágenes de prueba (generadas con scripts/make_samples.py)
+scripts/          claves, muestras, diagramas, exportación
+keys/             claves RSA (no versionadas)
+```
+
+## Referencias
+
+ISO/IEC 27001:2022 · ISO/IEC 27034-1:2011 · OWASP ASVS 5.0 · OWASP File Upload Cheat Sheet · RFC 7519 · RFC 7517 · RFC 8725 · NIST SP 800-207 · Westfeld y Pfitzmann (2000), *Attacks on Steganographic Systems*.

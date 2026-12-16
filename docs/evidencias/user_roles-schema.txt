@@ -1,0 +1,18 @@
+# Evidencia A2 · obtenida el 2026-11-04 contra el postgres del compose tras
+# docker compose exec auth npm run migration:run && docker compose exec auth npm run seed
+$ psql -c "\d user_roles"
+                             Table "public.user_roles"
+   Column    |           Type           | Collation | Nullable |      Default      
+-------------+--------------------------+-----------+----------+-------------------
+ id          | uuid                     |           | not null | gen_random_uuid()
+ user_id     | uuid                     |           | not null | 
+ role_id     | uuid                     |           | not null | 
+ assigned_at | timestamp with time zone |           | not null | now()
+Indexes:
+    "user_roles_pkey" PRIMARY KEY, btree (id)
+    "ix_user_roles_role_id" btree (role_id)
+    "uq_user_roles_user_role" UNIQUE CONSTRAINT, btree (user_id, role_id)
+Foreign-key constraints:
+    "fk_user_roles_role" FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE
+    "fk_user_roles_user" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+
