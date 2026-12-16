@@ -178,8 +178,26 @@ jobs:
           # samples/too_big.png (> 5 MiB) no se versiona (.gitignore): se genera igual que scripts/make_samples.py
           # (firma PNG + 5.5 MiB aleatorios) para que T10 reciba 413 y no 415 por archivo ausente.
           python3 -c "import os; open('samples/too_big.png','wb').write(b'\x89PNG\r\n\x1a\n' + os.urandom(5*1024*1024 + 512*1024))"
-          npx --yes newman run postman/backend-v1.postman_collection.json -e postman/local.postman_environment.json \
-            --working-dir . --color off --env-var "admin_password=${admin_pass}"
+          # Newman no hace process.exit: tras la subida de too_big.png (STEGO responde 413 sin leer todo el cuerpo)
+          # queda un socket abierto y el proceso no termina. Se limita el tiempo y, si se agota, se decide
+          # por el reporte JSON (que Newman escribe antes de cerrar) y no por si el proceso terminó.
+          npm install --no-save --no-audit --no-fund --prefix "${RUNNER_TEMP}/nm" newman
+          set +e
+          timeout -k 10 300 node "${RUNNER_TEMP}/nm/node_modules/newman/bin/newman.js" run postman/backend-v1.postman_collection.json \
+            -e postman/local.postman_environment.json --working-dir . --color off \
+            --env-var "admin_password=${admin_pass}" --timeout-request 30000 \
+            --reporters cli,json --reporter-json-export "${RUNNER_TEMP}/newman.json"
+          rc=$?
+          set -e
+          if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
+            [ -f "${RUNNER_TEMP}/newman.json" ] || { echo "::error::Newman no terminó y no dejó reporte"; exit 1; }
+            fails="$(jq '(.run.failures | length) + (if .run.error then 1 else 0 end)' "${RUNNER_TEMP}/newman.json")"
+            total="$(jq '.run.stats.assertions.total' "${RUNNER_TEMP}/newman.json")"
+            echo "Newman terminó la colección pero no cerró el proceso: aserciones=${total}, fallas=${fails}"
+            [ "$fails" -eq 0 ] && [ "$total" -gt 0 ] || exit 1
+          elif [ "$rc" -ne 0 ]; then
+            exit "$rc"
+          fi
       # Compose solo se levanta (y existe .env) en las etapas TEST y MAIN; en DEV estos pasos se omiten.
       - name: Registros de los contenedores (solo si falla)
         if: ${{ failure() && github.base_ref != 'dev' }}
