@@ -175,6 +175,9 @@ jobs:
           docker compose up -d --build --wait
           docker compose exec -T auth npm run migration:run
           docker compose exec -T auth npm run seed
+          # samples/too_big.png (> 5 MiB) no se versiona (.gitignore): se genera igual que scripts/make_samples.py
+          # (firma PNG + 5.5 MiB aleatorios) para que T10 reciba 413 y no 415 por archivo ausente.
+          python3 -c "import os; open('samples/too_big.png','wb').write(b'\x89PNG\r\n\x1a\n' + os.urandom(5*1024*1024 + 512*1024))"
           npx --yes newman run postman/backend-v1.postman_collection.json -e postman/local.postman_environment.json \
             --working-dir . --color off --env-var "admin_password=${admin_pass}"
       # Compose solo se levanta (y existe .env) en las etapas TEST y MAIN; en DEV estos pasos se omiten.
