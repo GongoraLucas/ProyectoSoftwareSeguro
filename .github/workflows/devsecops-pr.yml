@@ -174,11 +174,12 @@ jobs:
           docker compose exec -T auth npm run seed
           npx --yes newman run postman/backend-v1.postman_collection.json -e postman/local.postman_environment.json \
             --working-dir . --color off --env-var "admin_password=${admin_pass}"
+      # Compose solo se levanta (y existe .env) en las etapas TEST y MAIN; en DEV estos pasos se omiten.
       - name: Registros de los contenedores (solo si falla)
-        if: ${{ failure() }}
+        if: ${{ failure() && github.base_ref != 'dev' }}
         run: docker compose logs --no-color --tail=200
       - name: Apagar el entorno
-        if: ${{ always() }}
+        if: ${{ always() && github.base_ref != 'dev' }}
         run: docker compose down -v
 
   # ------------------------------------------------------------------ 5. Validación final (solo main)
