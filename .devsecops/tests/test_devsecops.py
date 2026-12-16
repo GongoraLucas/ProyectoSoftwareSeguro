@@ -52,6 +52,18 @@ class Policy(unittest.TestCase):
         _, full = scan_diff.evaluate(report, POLICY, "full", {})
         self.assertEqual(len(full), 3)  # tools/ excluido
 
+    def test_ruta_del_repo_si_file_es_relativo_al_microservicio(self):
+        # JLScan entrega "file" relativo al servicio y "path" desde la raíz del repositorio.
+        report = {"findings": [
+            finding(id="1", file="app/security/x.py", path="stego-service/app/security/x.py"),
+            finding(id="2", file="README.md", path="tools/jlscan/README.md"),  # excluido por la política
+        ]}
+        in_scope, blocking = scan_diff.evaluate(report, POLICY, "diff", {"stego-service/app/security/x.py": [(11, 11)]})
+        self.assertEqual([f["id"] for f in in_scope], ["1"])
+        self.assertEqual([f["id"] for f in blocking], ["1"])
+        slim = scan_diff.slim(report["findings"][0], POLICY)
+        self.assertEqual((slim["archivo"], slim["microservicio"]), ("stego-service/app/security/x.py", "stego"))
+
     def test_services(self):
         self.assertEqual(scan_diff.affected_services(["stego-service/app/a.py", "README.md", "auth-service/src/x.ts"], POLICY),
                          ["(raíz)", "auth", "stego"])
