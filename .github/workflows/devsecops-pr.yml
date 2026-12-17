@@ -183,7 +183,7 @@ jobs:
           # por el reporte JSON (que Newman escribe antes de cerrar) y no por si el proceso terminó.
           npm install --no-save --no-audit --no-fund --prefix "${RUNNER_TEMP}/nm" newman
           set +e
-          timeout -k 10 300 node "${RUNNER_TEMP}/nm/node_modules/newman/bin/newman.js" run postman/backend-v1.postman_collection.json \
+          timeout -k 10 120 node "${RUNNER_TEMP}/nm/node_modules/newman/bin/newman.js" run postman/backend-v1.postman_collection.json \
             -e postman/local.postman_environment.json --working-dir . --color off \
             --env-var "admin_password=${admin_pass}" --timeout-request 30000 \
             --reporters cli,json --reporter-json-export "${RUNNER_TEMP}/newman.json"
