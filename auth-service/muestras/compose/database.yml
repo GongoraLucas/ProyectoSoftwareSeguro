@@ -1,0 +1,7 @@
+services:
+  database:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: DEMO_ONLY_123456
+      POSTGRES_DB: demo

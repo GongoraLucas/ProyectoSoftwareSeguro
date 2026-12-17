@@ -1,0 +1,12 @@
+name: Review
+"on":
+  issues:
+    types: [opened]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Review: ${{ github.event.issue.title }}"

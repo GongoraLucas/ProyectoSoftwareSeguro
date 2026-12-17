@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: demo-processor
+spec:
+  containers:
+    - name: processor
+      image: alpine:3.21
+      command: ["sleep", "3600"]
+      securityContext:
+        privileged: true
