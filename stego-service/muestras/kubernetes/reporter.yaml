@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: demo-reporter
+spec:
+  containers:
+    - name: reporter
+      image: alpine:3.21
+      command: ["sleep", "3600"]
+      securityContext:
+        runAsUser: 0
+        runAsNonRoot: false

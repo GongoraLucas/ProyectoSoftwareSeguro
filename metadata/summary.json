@@ -1,0 +1,53 @@
+{
+  "total": 1000,
+  "categories": {
+    "A01:2025": 50,
+    "A02:2025": 50,
+    "A03:2025": 50,
+    "A04:2025": 50,
+    "A05:2025": 50,
+    "A06:2025": 50,
+    "A07:2025": 50,
+    "A08:2025": 50,
+    "A09:2025": 50,
+    "A10:2025": 50,
+    "API10:2023": 50,
+    "API1:2023": 50,
+    "API2:2023": 50,
+    "API3:2023": 50,
+    "API4:2023": 50,
+    "API5:2023": 50,
+    "API6:2023": 50,
+    "API7:2023": 50,
+    "API8:2023": 50,
+    "API9:2023": 50
+  },
+  "languages": {
+    "java": 200,
+    "javascript": 200,
+    "php": 200,
+    "python": 200,
+    "typescript": 200
+  },
+  "pattern_groups": 100,
+  "example_types": {
+    "contextual": 920,
+    "native": 80
+  },
+  "unique_file_hashes": 1000,
+  "generation_seed": 20261217,
+  "validated": [
+    "file count",
+    "category balance",
+    "language balance",
+    "unique SHA256",
+    "Python syntax via ast.parse"
+  ],
+  "not_validated": [
+    "all language syntax",
+    "runtime",
+    "SAST detection",
+    "CWE mapping by expert",
+    "exploitable behavior"
+  ]
+}
