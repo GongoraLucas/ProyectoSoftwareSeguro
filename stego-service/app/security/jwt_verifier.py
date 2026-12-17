@@ -44,14 +44,10 @@ class JwtVerifier:
 
     def verify(self, token: str) -> VerifiedToken:
         try:
-            claims = jwt.decode(
-                token,
-                self._key,
-                algorithms=[ALGORITHM],  # lista cerrada: rechaza none/HS*/otros
-                audience=self._audience,
-                issuer=self._issuer,
-                options={"require": REQUIRED_CLAIMS},
-            )
+            # algorithms: lista cerrada (rechaza none/HS*/otros); firma, aud, iss y claims obligatorios se exigen.
+            claims = jwt.decode(token, self._key, algorithms=[ALGORITHM],
+                                audience=self._audience, issuer=self._issuer,
+                                options={"require": REQUIRED_CLAIMS})
         except jwt.InvalidTokenError as exc:
             raise TokenError(type(exc).__name__) from None
 
