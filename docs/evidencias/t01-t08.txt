@@ -1,0 +1,198 @@
+# Evidencia I1 · T01 y T08 · 2026-11-04T02:44:35-05:00
+# docker compose 5.6.0
+
+$ docker compose ps --format table {{.Service}}\t{{.Status}}
+SERVICE    STATUS
+auth       Up 8 minutes (healthy)
+postgres   Up 2 hours (healthy)
+stego      Up 9 minutes (healthy)
+
+## T01 · AUTH y STEGO se inician y detienen por separado
+
+### 1) STEGO detenido: AUTH sigue atendiendo
+
+$ docker compose stop stego
+ Container secure-chat-backend-stego-1 Stopping 
+ Container secure-chat-backend-stego-1 Stopped 
+
+$ curl -s -w ' HTTP %{http_code}' http://localhost:3000/health
+{"status":"ok"} HTTP 200
+
+$ curl -s -w ' HTTP %{http_code}' http://localhost:8000/health
+ HTTP 000 (sin respuesta, curl exit 7)
+
+
+### 2) STEGO arriba y AUTH detenido: STEGO sigue atendiendo
+
+$ docker compose start stego
+ Container secure-chat-backend-stego-1 Starting 
+ Container secure-chat-backend-stego-1 Started 
+
+$ docker compose up -d --wait stego
+ Container secure-chat-backend-stego-1 Running 
+ Container secure-chat-backend-stego-1 Waiting 
+ Container secure-chat-backend-stego-1 Healthy 
+
+$ docker compose stop auth
+ Container secure-chat-backend-auth-1 Stopping 
+ Container secure-chat-backend-auth-1 Stopped 
+
+$ curl -s -w ' HTTP %{http_code}' http://localhost:8000/health
+{"status":"ok"} HTTP 200
+
+$ curl -s -w ' HTTP %{http_code}' http://localhost:3000/health
+ HTTP 000 (sin respuesta, curl exit 7)
+
+
+$ docker compose start auth
+ Container secure-chat-backend-postgres-1 Waiting 
+ Container secure-chat-backend-postgres-1 Healthy 
+ Container secure-chat-backend-auth-1 Starting 
+ Container secure-chat-backend-auth-1 Started 
+
+$ docker compose up -d --wait auth
+ Container secure-chat-backend-postgres-1 Running 
+ Container secure-chat-backend-auth-1 Running 
+ Container secure-chat-backend-postgres-1 Waiting 
+ Container secure-chat-backend-postgres-1 Healthy 
+ Container secure-chat-backend-postgres-1 Waiting 
+ Container secure-chat-backend-auth-1 Waiting 
+ Container secure-chat-backend-postgres-1 Healthy 
+ Container secure-chat-backend-auth-1 Healthy 
+
+### 3) Newman T01 con ambos arriba
+
+$ npx newman run postman/backend-v1-manual.postman_collection.json --working-dir . --color off -e entorno-exportado.json --folder T01 Servicios independientes
+newman
+
+Backend V1 · Escenarios manuales (T01, T08)
+
+❏ T01 Servicios independientes
+↳ Health AUTH
+  GET http://localhost:3000/health [200 OK, 249B, 28ms]
+  ✓  HTTP 200
+
+↳ Health STEGO
+  GET http://localhost:8000/health [200 OK, 140B, 5ms]
+  ✓  HTTP 200
+
+┌─────────────────────────┬──────────────────┬──────────────────┐
+│                         │         executed │           failed │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              iterations │                1 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│                requests │                2 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│            test-scripts │                2 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│      prerequest-scripts │                0 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              assertions │                2 │                0 │
+├─────────────────────────┴──────────────────┴──────────────────┤
+│ total run duration: 86ms                                      │
+├───────────────────────────────────────────────────────────────┤
+│ total data received: 30B (approx)                             │
+├───────────────────────────────────────────────────────────────┤
+│ average response time: 16ms [min: 5ms, max: 28ms, s.d.: 11ms] │
+└───────────────────────────────────────────────────────────────┘
+
+## T08 · AUTH inaccesible: STEGO no procesa (deny by default)
+
+$ npx newman run postman/backend-v1-manual.postman_collection.json --working-dir . --color off -e entorno-exportado.json --folder T08-a Preparar (AUTH arriba) --export-environment entorno-exportado.json
+newman
+
+Backend V1 · Escenarios manuales (T01, T08)
+
+❏ T08-a Preparar (AUTH arriba)
+↳ Login ana
+  POST http://localhost:3000/api/auth/login [200 OK, 897B, 1350ms]
+  ✓  HTTP 200
+  ✓  Devuelve access_token Bearer
+
+┌─────────────────────────┬─────────────────────┬─────────────────────┐
+│                         │            executed │              failed │
+├─────────────────────────┼─────────────────────┼─────────────────────┤
+│              iterations │                   1 │                   0 │
+├─────────────────────────┼─────────────────────┼─────────────────────┤
+│                requests │                   1 │                   0 │
+├─────────────────────────┼─────────────────────┼─────────────────────┤
+│            test-scripts │                   1 │                   0 │
+├─────────────────────────┼─────────────────────┼─────────────────────┤
+│      prerequest-scripts │                   0 │                   0 │
+├─────────────────────────┼─────────────────────┼─────────────────────┤
+│              assertions │                   2 │                   0 │
+├─────────────────────────┴─────────────────────┴─────────────────────┤
+│ total run duration: 1399ms                                          │
+├─────────────────────────────────────────────────────────────────────┤
+│ total data received: 660B (approx)                                  │
+├─────────────────────────────────────────────────────────────────────┤
+│ average response time: 1350ms [min: 1350ms, max: 1350ms, s.d.: 0µs] │
+└─────────────────────────────────────────────────────────────────────┘
+
+$ (STEGO) SELECT count(*) FROM analyses   # antes
+analyses = 6
+
+$ docker compose stop auth
+ Container secure-chat-backend-auth-1 Stopping 
+ Container secure-chat-backend-auth-1 Stopped 
+
+$ npx newman run postman/backend-v1-manual.postman_collection.json --working-dir . --color off -e entorno-exportado.json --folder T08 AUTH detenido
+newman
+
+Backend V1 · Escenarios manuales (T01, T08)
+
+❏ T08 AUTH detenido
+↳ ana analiza con AUTH caído
+  POST http://localhost:8000/api/steganography/analyze (node:423931) [DEP0044] DeprecationWarning: The `util.isArray` API is deprecated. Please use `Array.isArray()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[503 Service Unavailable, 194B, 107ms]
+  ✓  503: deny by default, no se procesa
+  ✓  No devuelve analysis_id
+
+┌─────────────────────────┬────────────────────┬───────────────────┐
+│                         │           executed │            failed │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│              iterations │                  1 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│                requests │                  1 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│            test-scripts │                  1 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│      prerequest-scripts │                  0 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│              assertions │                  2 │                 0 │
+├─────────────────────────┴────────────────────┴───────────────────┤
+│ total run duration: 156ms                                        │
+├──────────────────────────────────────────────────────────────────┤
+│ total data received: 52B (approx)                                │
+├──────────────────────────────────────────────────────────────────┤
+│ average response time: 107ms [min: 107ms, max: 107ms, s.d.: 0µs] │
+└──────────────────────────────────────────────────────────────────┘
+
+$ (STEGO) SELECT count(*) FROM analyses   # después: sin cambios
+analyses = 6
+
+$ docker compose logs stego | grep authz_unavailable | tail -1
+2026-11-04 07:45:10,475 WARNING stego.security authz_unavailable action=steganography.analyze jti=01e997e8-8c5d-4bf8-8015-d1f2b341ba54 reason=ConnectError
+
+$ docker compose start auth
+ Container secure-chat-backend-postgres-1 Waiting 
+ Container secure-chat-backend-postgres-1 Healthy 
+ Container secure-chat-backend-auth-1 Starting 
+ Container secure-chat-backend-auth-1 Started 
+
+$ docker compose up -d --wait auth
+ Container secure-chat-backend-auth-1 Running 
+ Container secure-chat-backend-postgres-1 Running 
+ Container secure-chat-backend-postgres-1 Waiting 
+ Container secure-chat-backend-postgres-1 Healthy 
+ Container secure-chat-backend-postgres-1 Waiting 
+ Container secure-chat-backend-auth-1 Waiting 
+ Container secure-chat-backend-postgres-1 Healthy 
+ Container secure-chat-backend-auth-1 Healthy 
+
+$ docker compose ps --format table {{.Service}}\t{{.Status}}
+SERVICE    STATUS
+auth       Up 10 seconds (healthy)
+postgres   Up 2 hours (healthy)
+stego      Up 40 seconds (healthy)
