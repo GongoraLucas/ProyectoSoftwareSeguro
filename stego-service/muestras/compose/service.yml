@@ -1,0 +1,5 @@
+services:
+  service:
+    image: alpine:3.21
+    privileged: true
+    command: ["sleep", "3600"]
