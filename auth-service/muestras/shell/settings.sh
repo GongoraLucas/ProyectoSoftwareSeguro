@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+DB_USER=demo
+DB_PASSWORD=DEMO_ONLY_123456
+export DB_USER DB_PASSWORD
